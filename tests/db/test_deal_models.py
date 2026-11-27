@@ -1,6 +1,7 @@
 from decimal import Decimal
 
 import pytest
+from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError, IntegrityError
 
 from app.affiliate.models import AffiliateLink
@@ -193,3 +194,39 @@ def test_auxiliary_tables(db_session, shopee, listing, mock_deal, dry_run_channe
     item = db_session.query(WatchlistItem).one()
     db_session.refresh(item)
     assert item.interval_minutes == 120 and item.active is True
+
+
+def test_channel_type_change_with_inflight_publication_is_rejected(
+    db_session, mock_deal, dry_run_channel
+):
+    pub = _publication(mock_deal, dry_run_channel)
+    pub.status = "sending"
+    db_session.add(pub)
+    db_session.flush()
+    with pytest.raises(DBAPIError, match="channel type cannot change"):
+        db_session.execute(
+            text("UPDATE channel SET type = 'whatsapp_group', authorized = true WHERE id = :id"),
+            {"id": dry_run_channel.id},
+        )
+
+
+def test_channel_type_change_without_inflight_publications_is_allowed(
+    db_session, mock_deal, dry_run_channel
+):
+    pub = _publication(mock_deal, dry_run_channel)
+    pub.status = "sent"
+    db_session.add(pub)
+    db_session.flush()
+    db_session.execute(
+        text("UPDATE channel SET type = 'telegram_channel' WHERE id = :id"),
+        {"id": dry_run_channel.id},
+    )
+
+
+def test_channel_other_updates_with_inflight_publication_are_allowed(
+    db_session, mock_deal, dry_run_channel
+):
+    db_session.add(_publication(mock_deal, dry_run_channel))
+    db_session.flush()
+    dry_run_channel.paused = True
+    db_session.flush()

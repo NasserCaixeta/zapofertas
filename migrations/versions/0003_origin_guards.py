@@ -1,4 +1,4 @@
-"""Guardas de consistência de origem (mock × real) em deal e price_snapshot.
+"""Guardas de consistência: origem (mock × real) em deal/price_snapshot e tipo de channel.
 
 Revision ID: 0003
 Revises: 0002
@@ -56,6 +56,24 @@ END;
 $$;
 """
 
+# Mudar o tipo de um canal com publicações pendentes/em envio permitiria, por exemplo,
+# converter um canal dry_run (com deals mock na fila) em canal real.
+CHANNEL_GUARD_FN = """
+CREATE FUNCTION channel_type_guard() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+    IF NEW.type IS DISTINCT FROM OLD.type AND EXISTS (
+        SELECT 1 FROM publication p
+         WHERE p.channel_id = OLD.id AND p.status IN ('pending', 'sending')
+    ) THEN
+        RAISE EXCEPTION 'channel type cannot change with pending or sending publications'
+            USING ERRCODE = 'check_violation';
+    END IF;
+    RETURN NEW;
+END;
+$$;
+"""
+
 
 def upgrade() -> None:
     op.execute(SNAPSHOT_GUARD_FN)
@@ -68,9 +86,16 @@ def upgrade() -> None:
         "CREATE TRIGGER deal_origin_guard BEFORE INSERT OR UPDATE ON deal "
         "FOR EACH ROW EXECUTE FUNCTION deal_origin_guard()"
     )
+    op.execute(CHANNEL_GUARD_FN)
+    op.execute(
+        "CREATE TRIGGER channel_type_guard BEFORE UPDATE ON channel "
+        "FOR EACH ROW EXECUTE FUNCTION channel_type_guard()"
+    )
 
 
 def downgrade() -> None:
+    op.execute("DROP TRIGGER IF EXISTS channel_type_guard ON channel")
+    op.execute("DROP FUNCTION IF EXISTS channel_type_guard()")
     op.execute("DROP TRIGGER IF EXISTS deal_origin_guard ON deal")
     op.execute("DROP FUNCTION IF EXISTS deal_origin_guard()")
     op.execute("DROP TRIGGER IF EXISTS price_snapshot_origin_guard ON price_snapshot")
