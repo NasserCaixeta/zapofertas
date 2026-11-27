@@ -44,8 +44,8 @@
 - Produces: `app.core.config.Settings` (pydantic-settings, `env_file=".env"`), `get_settings() -> Settings` (cacheado com `lru_cache`), `MarketplaceCode = Literal["shopee","aliexpress","amazon","mercadolivre"]`.
 - Campos de `Settings`: `app_env`, `dry_run: bool = True`, `database_url: PostgresDsn`, `redis_url: RedisDsn`, `log_level = "INFO"`, `mock_connectors: bool = True`, `shopee_enabled = False`, `shopee_app_id: str | None`, `shopee_app_secret: SecretStr | None`, `aliexpress_enabled = False`, `aliexpress_app_key`, `aliexpress_app_secret: SecretStr | None`, `aliexpress_tracking_id`, `amazon_enabled = False`, `mercadolivre_enabled = False`, `kill_switch: bool = False`.
 
-- [ ] **Step 1:** `uv init --package` ajustado para layout `app/`; adicionar dependências da Tech Stack (dev: pytest, respx, fakeredis, ruff). `.gitignore` com `.env`, `__pycache__`, `.venv`, `.pytest_cache`.
-- [ ] **Step 2: Testes que falham** em `tests/core/test_config.py`:
+- [x] **Step 1:** `uv init --package` ajustado para layout `app/`; adicionar dependências da Tech Stack (dev: pytest, respx, fakeredis, ruff). `.gitignore` com `.env`, `__pycache__`, `.venv`, `.pytest_cache`.
+- [x] **Step 2: Testes que falham** em `tests/core/test_config.py`:
 
 ```python
 def test_defaults_are_safe(monkeypatch, base_env):
@@ -71,11 +71,11 @@ def test_amazon_and_ml_cannot_be_enabled_in_mvp(base_env, monkeypatch):
 ```
 
 `base_env` (em `conftest.py`) seta `APP_ENV=test`, `DATABASE_URL`, `REDIS_URL` e usa `Settings(_env_file=None)` para não ler `.env` local.
-- [ ] **Step 3:** Rodar `uv run pytest tests/core/test_config.py -v` → FAIL (import error).
-- [ ] **Step 4:** Implementar `Settings` com um `model_validator(mode="after")`: para cada marketplace habilitado, coletar variáveis obrigatórias faltantes e levantar `ValueError` listando os nomes em MAIÚSCULAS; `amazon_enabled`/`mercadolivre_enabled` → erro "não suportado no MVP".
-- [ ] **Step 5:** Escrever `.env.example` com todas as variáveis acima, comentadas, valores vazios para segredos.
-- [ ] **Step 6:** `uv run pytest -v && uv run ruff check . && uv run ruff format --check .` → PASS.
-- [ ] **Step 7:** Commit `chore: esqueleto do projeto e configuração validada`.
+- [x] **Step 3:** Rodar `uv run pytest tests/core/test_config.py -v` → FAIL (import error).
+- [x] **Step 4:** Implementar `Settings` com um `model_validator(mode="after")`: para cada marketplace habilitado, coletar variáveis obrigatórias faltantes e levantar `ValueError` listando os nomes em MAIÚSCULAS; `amazon_enabled`/`mercadolivre_enabled` → erro "não suportado no MVP".
+- [x] **Step 5:** Escrever `.env.example` com todas as variáveis acima, comentadas, valores vazios para segredos.
+- [x] **Step 6:** `uv run pytest -v && uv run ruff check . && uv run ruff format --check .` → PASS.
+- [x] **Step 7:** Commit `chore: esqueleto do projeto e configuração validada`.
 
 ---
 
@@ -381,3 +381,14 @@ def test_on_error_hook_called(client, respx_mock): ...
 ## Fora deste plano (próximos planos)
 
 Fase 3 normalização/persistência/discovery tasks Celery · Fase 4 curadoria · Fase 5 dedup/outbox/templates/dry-run · Fase 6 publishers WAHA/Telegram + SSRF de imagens · Fase 7 conectores reais · Fase 8 deploy/backup.
+
+---
+
+## Desvios do plano
+
+Registrados durante a execução (2026-11-27). Cada item: o que mudou — por quê.
+
+- **Task 1:** `base_env` isola o `.env` local fazendo `monkeypatch.setitem(Settings.model_config, "env_file", None)` (e removendo do ambiente toda variável lida por `Settings`) em vez de `Settings(_env_file=None)` — os testes do plano chamam `Settings()` sem argumentos, então o isolamento precisa estar na fixture.
+- **Task 1:** `ruff` exclui `docs/` (`extend-exclude`) — o ruff 0.17 formata blocos Python dentro de Markdown, e os trechos ilustrativos do plano/design (com `...` e `;`) não são código final.
+- **Task 1:** SQLAlchemy fixado em `>=2.0.58,<2.1` (a resolução default traria 2.1.x) para seguir a stack declarada "SQLAlchemy 2.0".
+- **Task 1:** `README.md` mínimo criado já na Task 1 porque `pyproject.toml` o referencia; o conteúdo real entra na Task 8.
