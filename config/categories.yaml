@@ -1,0 +1,141 @@
+# Categorias do escopo do MVP. Editável sem deploy de código: rode o seed de novo
+# (`uv run python -m app.catalog.seed`) — o upsert é idempotente, por slug.
+#
+# config:
+#   keywords             termos usados na descoberta/busca por categoria
+#   min_sane_price       piso de sanidade em BRL (string decimal; nunca float)
+#   accessory_blocklist  termos no título que indicam acessório (rejeição na curadoria)
+
+categories:
+  - slug: placas-de-video
+    name: Placas de vídeo
+    config:
+      keywords: [placa de vídeo, rtx, radeon, geforce]
+      min_sane_price: "400.00"
+      accessory_blocklist: [suporte, cabo, riser, backplate, adesivo]
+
+  - slug: processadores
+    name: Processadores
+    config:
+      keywords: [processador, ryzen, intel core]
+      min_sane_price: "250.00"
+      accessory_blocklist: [pasta térmica, cooler, chaveiro]
+
+  - slug: placas-mae
+    name: Placas-mãe
+    config:
+      keywords: [placa-mãe, placa mãe, motherboard]
+      min_sane_price: "300.00"
+      accessory_blocklist: [espaçador, parafuso, bateria cr2032]
+
+  - slug: memoria-ram
+    name: Memória RAM
+    config:
+      keywords: [memória ram, ddr4, ddr5]
+      min_sane_price: "80.00"
+      accessory_blocklist: [dissipador, adaptador]
+
+  - slug: ssd-armazenamento
+    name: SSD e armazenamento
+    config:
+      keywords: [ssd, nvme, hd externo, hd interno]
+      min_sane_price: "100.00"
+      accessory_blocklist: [case, gaveta, dissipador, adaptador, parafuso]
+
+  - slug: fontes
+    name: Fontes
+    config:
+      keywords: [fonte atx, fonte 80 plus, psu]
+      min_sane_price: "150.00"
+      accessory_blocklist: [cabo, extensor, sleeved]
+
+  - slug: gabinetes-refrigeracao
+    name: Gabinetes e refrigeração
+    config:
+      keywords: [gabinete, water cooler, air cooler, ventoinha]
+      min_sane_price: "60.00"
+      accessory_blocklist: [filtro, adesivo, parafuso]
+
+  - slug: monitores
+    name: Monitores
+    config:
+      keywords: [monitor, monitor gamer]
+      min_sane_price: "400.00"
+      accessory_blocklist: [suporte, braço articulado, cabo, película]
+
+  - slug: notebooks
+    name: Notebooks
+    config:
+      keywords: [notebook, laptop]
+      min_sane_price: "1200.00"
+      accessory_blocklist: [capa, mochila, película, suporte, carregador, base]
+
+  - slug: smartphones
+    name: Smartphones
+    config:
+      keywords: [smartphone, celular, iphone, galaxy]
+      min_sane_price: "400.00"
+      accessory_blocklist: [capa, capinha, película, suporte, carregador, cabo, case]
+
+  - slug: tablets
+    name: Tablets
+    config:
+      keywords: [tablet, ipad, galaxy tab]
+      min_sane_price: "400.00"
+      accessory_blocklist: [capa, película, suporte, caneta, teclado para]
+
+  - slug: mouses
+    name: Mouses
+    config:
+      keywords: [mouse, mouse gamer]
+      min_sane_price: "30.00"
+      accessory_blocklist: [mousepad, mouse pad, skate, grip]
+
+  - slug: teclados
+    name: Teclados
+    config:
+      keywords: [teclado, teclado mecânico]
+      min_sane_price: "50.00"
+      accessory_blocklist: [keycap, apoio de pulso, switch avulso]
+
+  - slug: headsets
+    name: Headsets
+    config:
+      keywords: [headset, fone gamer]
+      min_sane_price: "60.00"
+      accessory_blocklist: [espuma, almofada, suporte, extensor]
+
+  - slug: consoles
+    name: Consoles
+    config:
+      keywords: [playstation 5, xbox series, nintendo switch, console]
+      min_sane_price: "1500.00"
+      accessory_blocklist: [controle, capa, skin, suporte, base de carregamento, case]
+
+  - slug: jogos
+    name: Jogos
+    config:
+      keywords: [jogo ps5, jogo xbox, jogo switch, mídia física]
+      min_sane_price: "40.00"
+      accessory_blocklist: [gift card, steelbook vazio, chaveiro]
+
+  - slug: smartwatches
+    name: Smartwatches
+    config:
+      keywords: [smartwatch, relógio inteligente, smartband]
+      min_sane_price: "100.00"
+      accessory_blocklist: [pulseira, película, carregador, case]
+
+  - slug: rede
+    name: Rede
+    config:
+      keywords: [roteador, mesh, switch de rede, adaptador wi-fi]
+      min_sane_price: "60.00"
+      accessory_blocklist: [antena avulsa, suporte, cabo de rede]
+
+  - slug: perifericos-outros
+    name: Periféricos e outros
+    config:
+      keywords: [webcam, microfone, controle, mousepad]
+      min_sane_price: "20.00"
+      accessory_blocklist: []

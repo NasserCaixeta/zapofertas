@@ -220,7 +220,7 @@ def test_idempotency_key_unique(db_session, mock_deal, dry_run_channel): ...  # 
 - `config/categories.yaml` contém as 19 categorias do escopo (placas de vídeo, processadores, placas-mãe, memória RAM, SSD/armazenamento, fontes, gabinetes e refrigeração, monitores, notebooks, smartphones, tablets, mouses, teclados, headsets, consoles, jogos, smartwatches, rede, periféricos/outros) com `config.keywords`, `config.min_sane_price` e `config.accessory_blocklist` (lista vazia quando não aplicável). Slugs em kebab-case ASCII (`placas-de-video`).
 - Marketplaces semeados: os 4 códigos, `enabled=false`. Retenção default: `raw_payload_days=7`, `snapshot_days=365`; Amazon `snapshot_days=1` (hipótese do design §7).
 
-- [ ] **Step 1: Testes que falham:**
+- [x] **Step 1: Testes que falham:**
 
 ```python
 def test_seed_is_idempotent(db_session, tmp_categories):
@@ -237,8 +237,8 @@ def test_repo_categories_yaml_is_valid():
     assert len(specs) == 19 and len({s.slug for s in specs}) == 19
 ```
 
-- [ ] **Step 2:** Rodar → FAIL. **Step 3:** Implementar (upsert por `slug`/`code`; pais antes dos filhos). **Step 4:** PASS.
-- [ ] **Step 5:** Commit `feat: categorias configuráveis e seed idempotente`.
+- [x] **Step 2:** Rodar → FAIL. **Step 3:** Implementar (upsert por `slug`/`code`; pais antes dos filhos). **Step 4:** PASS.
+- [x] **Step 5:** Commit `feat: categorias configuráveis e seed idempotente`.
 
 ---
 
@@ -404,3 +404,7 @@ Registrados durante a execução (2026-11-27). Cada item: o que mudou — por qu
 - **Task 4:** `WatchlistItem` foi para `app/discovery/models.py` e `RetentionPolicy` para `app/pricing/models.py` (o plano não indicava o módulo; nenhum dos três pacotes da Task 4 é dono natural deles). Tabelas continuam na migration `0002`.
 - **Task 4:** trigger `publication_guard` refinado no UPDATE: checa sempre no INSERT; no UPDATE só quando muda `deal_id`/`channel_id` ou quando o status passa para `sending`/`sent`. Motivo: com checagem incondicional, desautorizar um canal impediria até gravar `failed` nas publicações já existentes (worker travado). Envio continua bloqueado. Erros usam `ERRCODE = check_violation`. Testes extras cobrem os dois casos de UPDATE.
 - **Task 4:** `ruff` configurado com `known-first-party = ["app", "tests"]` (sem isso, imports de módulos ainda inexistentes eram classificados como terceiros durante o RED).
+- **Task 5:** regras de upsert decididas: categorias seguem o YAML (fonte da verdade); marketplaces atualizam `name` mas nunca sobrescrevem `enabled` (estado operacional); `retention_policy` só é criada se ausente (valores editados por SQL são preservados). `SeedResult` conta marketplaces + políticas + categorias (primeira execução no repo: 27 criados).
+- **Task 5:** `min_sane_price` no YAML é string decimal (`"400.00"`); `CategorySpec` rejeita `float` e valores não-decimais (restrição global "nunca float"). Slugs validados como kebab-case ASCII; slug duplicado e ciclo também falham rápido.
+- **Task 5:** bug encontrado ao rodar o CLI: `python -m app.catalog.seed` falhava porque nem todos os modelos estavam importados (relationships por nome). Corrigido importando `app.models` em `seed.py` e em `get_sessionmaker()`; teste de regressão roda `configure_mappers()` num interpretador limpo.
+- **Task 5:** a árvore do YAML do repo é plana (19 categorias raiz); suporte a `parent` é testado com YAML temporário.

@@ -27,6 +27,8 @@ def get_engine() -> Engine:
 
 @lru_cache
 def get_sessionmaker() -> sessionmaker[Session]:
+    import app.models  # noqa: F401 — registra todos os mappers antes do primeiro uso
+
     return sessionmaker(bind=get_engine(), expire_on_commit=False)
 
 
