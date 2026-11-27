@@ -89,7 +89,7 @@ def test_amazon_and_ml_cannot_be_enabled_in_mvp(base_env, monkeypatch):
 - Produces: `configure_logging(level: str) -> None`; `correlation_id: ContextVar[str | None]`; `bind_correlation_id(value: str | None = None) -> str` (gera uuid4 hex se `None`); `app.core.db.engine`, `SessionLocal`, `get_session() -> Iterator[Session]`; `app.core.redis.get_redis() -> redis.Redis`; `app.api.main.app` (FastAPI); `app.worker.celery_app` (Celery, broker = `redis_url`, `task_acks_late=True`, `worker_prefetch_multiplier=1`).
 - Celery: sinais `before_task_publish` copia `correlation_id` para o header da task; `task_prerun` faz bind a partir do header.
 
-- [ ] **Step 1: Testes que falham:**
+- [x] **Step 1: Testes que falham:**
 
 ```python
 def test_health_ok(client, monkeypatch):
@@ -115,11 +115,11 @@ def test_log_line_is_json_with_correlation_id(capsys):
     assert json.loads(capsys.readouterr().out.strip().splitlines()[-1])["correlation_id"] == "cid-1"
 ```
 
-- [ ] **Step 2:** Rodar → FAIL.
-- [ ] **Step 3:** Implementar. `check_db` = `SELECT 1` com timeout 2 s; `check_redis` = `PING`. Middleware lê/gera `X-Correlation-ID` e devolve no response. Exception handler global loga com `exc_info` e responde `{"error": "internal_error", "correlation_id": ...}`.
-- [ ] **Step 4:** `docker-compose.yml`: serviços `postgres` (16-alpine, volume nomeado, healthcheck `pg_isready`), `redis` (7-alpine, `--maxmemory 128mb`), `api` (uvicorn, porta 8000 só em `127.0.0.1`), `worker` (`celery -A app.worker worker -c 2`), `beat` (`celery -A app.worker beat`). Todos com `env_file: .env`. `Dockerfile` multi-stage com uv, usuário não-root.
-- [ ] **Step 5:** `uv run pytest -v` → PASS. Verificação manual: `cp .env.example .env && docker compose up -d --build && curl -s localhost:8000/health` → `{"status":"ok",...}`.
-- [ ] **Step 6:** Commit `feat: logging estruturado, health check e docker compose`.
+- [x] **Step 2:** Rodar → FAIL.
+- [x] **Step 3:** Implementar. `check_db` = `SELECT 1` com timeout 2 s; `check_redis` = `PING`. Middleware lê/gera `X-Correlation-ID` e devolve no response. Exception handler global loga com `exc_info` e responde `{"error": "internal_error", "correlation_id": ...}`.
+- [x] **Step 4:** `docker-compose.yml`: serviços `postgres` (16-alpine, volume nomeado, healthcheck `pg_isready`), `redis` (7-alpine, `--maxmemory 128mb`), `api` (uvicorn, porta 8000 só em `127.0.0.1`), `worker` (`celery -A app.worker worker -c 2`), `beat` (`celery -A app.worker beat`). Todos com `env_file: .env`. `Dockerfile` multi-stage com uv, usuário não-root.
+- [x] **Step 5:** `uv run pytest -v` → PASS. Verificação manual: `cp .env.example .env && docker compose up -d --build && curl -s localhost:8000/health` → `{"status":"ok",...}`.
+- [x] **Step 6:** Commit `feat: logging estruturado, health check e docker compose`.
 
 ---
 
@@ -392,3 +392,7 @@ Registrados durante a execução (2026-11-27). Cada item: o que mudou — por qu
 - **Task 1:** `ruff` exclui `docs/` (`extend-exclude`) — o ruff 0.17 formata blocos Python dentro de Markdown, e os trechos ilustrativos do plano/design (com `...` e `;`) não são código final.
 - **Task 1:** SQLAlchemy fixado em `>=2.0.58,<2.1` (a resolução default traria 2.1.x) para seguir a stack declarada "SQLAlchemy 2.0".
 - **Task 1:** `README.md` mínimo criado já na Task 1 porque `pyproject.toml` o referencia; o conteúdo real entra na Task 8.
+- **Task 2:** `app.core.db.engine`/`SessionLocal` existem como atributos de módulo, mas são criados sob demanda (`__getattr__` + `get_engine()`/`get_sessionmaker()` cacheados) — importar o módulo não exige `DATABASE_URL`; o mesmo vale para `get_redis()`. `check_db`/`check_redis` vivem em `app.core.db`/`app.core.redis` e são reexportados por `app.api.main` (onde os testes os substituem).
+- **Task 2:** o "exception handler global" é implementado dentro do middleware de correlation id (try/except em volta de `call_next`), porque um handler registrado em `ServerErrorMiddleware` roda fora do contexto do middleware e não teria o `correlation_id` nem devolveria o header.
+- **Task 2:** dependência `celery[redis]` em vez de `celery` — o transporte Redis do kombu importa `packaging`, que só vem com o extra; sem ele worker/beat caíam no container (o venv de dev mascarava, pois o pytest traz `packaging`).
+- **Task 2:** Dockerfile usa `python:3.12-slim-bookworm` + binário `uv` copiado de `ghcr.io/astral-sh/uv:0.12.6` (a tag combinada `uv:0.12.6-python3.12-bookworm-slim` não existe). Postgres e Redis expostos só em `127.0.0.1` (necessário para testes de banco a partir do host); api/worker/beat sobrescrevem `DATABASE_URL`/`REDIS_URL` para os hosts do compose.

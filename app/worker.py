@@ -1,0 +1,41 @@
+"""Aplicação Celery (worker + beat). Tasks entram a partir da fase 3."""
+
+from typing import Any
+
+from celery import Celery
+from celery.signals import before_task_publish, setup_logging, task_prerun
+
+from app.core.config import get_settings
+from app.core.logging import bind_correlation_id, configure_logging, correlation_id
+
+_settings = get_settings()
+
+celery_app = Celery("zapofertas", broker=str(_settings.redis_url))
+celery_app.conf.update(
+    task_acks_late=True,
+    worker_prefetch_multiplier=1,
+    task_serializer="json",
+    accept_content=["json"],
+    timezone="UTC",
+    enable_utc=True,
+    broker_connection_retry_on_startup=True,
+)
+
+
+@setup_logging.connect
+def _setup_logging(**_kwargs: Any) -> None:
+    configure_logging(_settings.log_level)
+
+
+@before_task_publish.connect
+def _inject_correlation_id(headers: dict[str, Any] | None = None, **_kwargs: Any) -> None:
+    """Copia o correlation_id do contexto atual para o header da task."""
+    if headers is not None:
+        headers["correlation_id"] = correlation_id.get() or bind_correlation_id()
+
+
+@task_prerun.connect
+def _restore_correlation_id(task: Any = None, **_kwargs: Any) -> None:
+    """Restaura o correlation_id a partir do header (ou gera um novo)."""
+    value = getattr(getattr(task, "request", None), "correlation_id", None)
+    bind_correlation_id(value)
