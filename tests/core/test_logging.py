@@ -53,3 +53,26 @@ def test_worker_broker_transport_is_importable(base_env):
     with celery_app.connection_for_write() as conn:
         assert conn.transport.driver_type == "redis"
     get_settings.cache_clear()
+
+
+def test_publish_without_context_gets_fresh_id_each_time(base_env):
+    """Sem correlation_id no contexto, cada publicação recebe um id novo e o contexto
+    do publicador não é alterado (antes, o primeiro id gerado era fixado no contexto)."""
+    import contextvars
+
+    from app.core.config import get_settings
+
+    get_settings.cache_clear()
+    from app.worker import _inject_correlation_id
+
+    def publish_twice():
+        first: dict = {}
+        second: dict = {}
+        _inject_correlation_id(headers=first)
+        _inject_correlation_id(headers=second)
+        return first["correlation_id"], second["correlation_id"], correlation_id.get()
+
+    a, b, after = contextvars.Context().run(publish_twice)
+    assert a != b and len(a) == 32 and len(b) == 32
+    assert after is None
+    get_settings.cache_clear()

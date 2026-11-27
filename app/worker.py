@@ -1,5 +1,6 @@
 """Aplicação Celery (worker + beat). Tasks entram a partir da fase 3."""
 
+import uuid
 from typing import Any
 
 from celery import Celery
@@ -29,9 +30,12 @@ def _setup_logging(**_kwargs: Any) -> None:
 
 @before_task_publish.connect
 def _inject_correlation_id(headers: dict[str, Any] | None = None, **_kwargs: Any) -> None:
-    """Copia o correlation_id do contexto atual para o header da task."""
+    """Copia o correlation_id do contexto atual para o header da task.
+
+    Sem contexto, gera um id por publicação sem fixá-lo no contexto do publicador.
+    """
     if headers is not None:
-        headers["correlation_id"] = correlation_id.get() or bind_correlation_id()
+        headers["correlation_id"] = correlation_id.get() or uuid.uuid4().hex
 
 
 @task_prerun.connect
