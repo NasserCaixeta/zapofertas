@@ -259,7 +259,7 @@ def test_repo_categories_yaml_is_valid():
 - `money.py`: `parse_money(value: str | int | float | Decimal | None, *, unit: Literal["unit","cents","micros"] = "unit") -> Decimal | None` — aceita `"1.299,90"`, `"1299.90"`, `"R$ 1.299,90"`, `129990` (cents), `1299900000` (micros); quantiza a 2 casas `ROUND_HALF_UP`; valor não parseável ou negativo → `None`. `float` é convertido via `str()`.
 - `registry.py`: `MOCK_FACTORIES: dict[MarketplaceCode, Callable[[], MarketplaceConnector]] = {}` (preenchido na Task 7); `build_registry(settings: Settings, mock_factories: Mapping[...] | None = None) -> dict[MarketplaceCode, MarketplaceConnector]` (default `MOCK_FACTORIES`) — mocks registrados se `settings.mock_connectors and settings.app_env != "production"`; real substitui mock do mesmo marketplace quando `<mkt>_enabled`. Nesta fase não existe conector real: habilitar Shopee/AliExpress registra um `NotImplementedConnector` que levanta `UnsupportedCapability` em tudo (placeholder trocado na fase 7).
 
-- [ ] **Step 1: Testes que falham:**
+- [x] **Step 1: Testes que falham:**
 
 ```python
 @pytest.mark.parametrize("raw,unit,expected", [
@@ -284,8 +284,8 @@ def test_enabled_real_marketplace_replaces_mock(settings_local_shopee_enabled, f
 def test_require_raises_for_undeclared_capability(): ...
 ```
 
-- [ ] **Step 2:** FAIL. **Step 3:** Implementar. **Step 4:** PASS. (`fake_factories` é um stub de conector mínimo no `conftest.py` de `tests/connectors/`; o conector placeholder real tem `data_origin="real"`.)
-- [ ] **Step 5:** Commit `feat: contrato de conectores, parsing monetário e registry`.
+- [x] **Step 2:** FAIL. **Step 3:** Implementar. **Step 4:** PASS. (`fake_factories` é um stub de conector mínimo no `conftest.py` de `tests/connectors/`; o conector placeholder real tem `data_origin="real"`.)
+- [x] **Step 5:** Commit `feat: contrato de conectores, parsing monetário e registry`.
 
 ---
 
@@ -408,3 +408,7 @@ Registrados durante a execução (2026-11-27). Cada item: o que mudou — por qu
 - **Task 5:** `min_sane_price` no YAML é string decimal (`"400.00"`); `CategorySpec` rejeita `float` e valores não-decimais (restrição global "nunca float"). Slugs validados como kebab-case ASCII; slug duplicado e ciclo também falham rápido.
 - **Task 5:** bug encontrado ao rodar o CLI: `python -m app.catalog.seed` falhava porque nem todos os modelos estavam importados (relationships por nome). Corrigido importando `app.models` em `seed.py` e em `get_sessionmaker()`; teste de regressão roda `configure_mappers()` num interpretador limpo.
 - **Task 5:** a árvore do YAML do repo é plana (19 categorias raiz); suporte a `parent` é testado com YAML temporário.
+- **Task 6:** `parse_money` — regras de ambiguidade decididas: com `.` e `,` o último é o decimal; só `,` é decimal (pt-BR); um único `.` seguido de exatamente 3 dígitos (`"1.299"`) é milhar (preço com 3 casas não existe na prática); `bool`, `NaN`/`Infinity` e negativos → `None`. A unidade (`cents`/`micros`) também se aplica a strings numéricas.
+- **Task 6:** `RawListing` recusa `float` em `price`/`list_price`/`rating` (validator `before`) e exige `price > 0`; o contrato garante Decimal desde a borda.
+- **Task 6:** `build_registry` valida que cada factory devolve conector do marketplace e `data_origin` esperados, e tem uma checagem final que levanta `RuntimeError` se houver mock em `production` (defesa em profundidade). `NotImplementedConnector` declara `capabilities = frozenset()`.
+- **Task 6:** `CategorySpec` é importado de `app.catalog.seed` só sob `TYPE_CHECKING` em `base.py`/`registry.py`, para o contrato de conectores não carregar os modelos do banco em runtime.
