@@ -1,0 +1,168 @@
+{
+  "_meta": {
+    "schema_status": "unverified",
+    "source": "https://developers.mercadolivre.com.br/en_us/items-and-searches",
+    "notes": "Shape de GET /items?ids=... (multiget: lista de {code, body} com o recurso /items/{id}), embrulhado em 'results' para caber num objeto JSON com '_meta'."
+  },
+  "results": [
+    {
+      "code": 200,
+      "body": {
+        "id": "MLB4000000031",
+        "site_id": "MLB",
+        "title": "Smartphone Samsung Galaxy S24 256GB 8GB RAM",
+        "price": 3999.0,
+        "original_price": 5499.0,
+        "currency_id": "BRL",
+        "available_quantity": 41,
+        "sold_quantity": 4100,
+        "status": "active",
+        "condition": "new",
+        "permalink": "https://produto.mercadolivre.com.br/MLB-4000000031-mock-_JM",
+        "thumbnail": "https://http2.mlstatic.com/D_mock-MLB4000000031-I.jpg",
+        "pictures": [
+          {
+            "secure_url": "https://http2.mlstatic.com/D_mock-MLB4000000031-O.jpg"
+          }
+        ],
+        "catalog_product_id": "MLB20000031",
+        "attributes": [
+          {
+            "id": "GTIN",
+            "name": "Código universal de produto",
+            "value_name": "7890000000031"
+          }
+        ],
+        "seller_id": 500000031,
+        "official_store_id": 1231
+      }
+    },
+    {
+      "code": 200,
+      "body": {
+        "id": "MLB4000000032",
+        "site_id": "MLB",
+        "title": "Smartphone Xiaomi Redmi Note 13 Pro 256GB",
+        "price": 1599.9,
+        "original_price": 1999.9,
+        "currency_id": "BRL",
+        "available_quantity": 42,
+        "sold_quantity": 15000,
+        "status": "active",
+        "condition": "new",
+        "permalink": "https://produto.mercadolivre.com.br/MLB-4000000032-mock-_JM",
+        "thumbnail": "https://http2.mlstatic.com/D_mock-MLB4000000032-I.jpg",
+        "pictures": [
+          {
+            "secure_url": "https://http2.mlstatic.com/D_mock-MLB4000000032-O.jpg"
+          }
+        ],
+        "catalog_product_id": "MLB20000032",
+        "attributes": [
+          {
+            "id": "GTIN",
+            "name": "Código universal de produto",
+            "value_name": "7890000000032"
+          }
+        ],
+        "seller_id": 500000032,
+        "official_store_id": null
+      }
+    },
+    {
+      "code": 200,
+      "body": {
+        "id": "MLB4000000033",
+        "site_id": "MLB",
+        "title": "Smartphone Motorola Moto G85 5G 256GB",
+        "price": 1299.0,
+        "original_price": null,
+        "currency_id": "BRL",
+        "available_quantity": 43,
+        "sold_quantity": 0,
+        "status": "active",
+        "condition": "new",
+        "permalink": "https://produto.mercadolivre.com.br/MLB-4000000033-mock-_JM",
+        "thumbnail": "https://http2.mlstatic.com/D_mock-MLB4000000033-I.jpg",
+        "pictures": [
+          {
+            "secure_url": "https://http2.mlstatic.com/D_mock-MLB4000000033-O.jpg"
+          }
+        ],
+        "catalog_product_id": "MLB20000033",
+        "attributes": [
+          {
+            "id": "GTIN",
+            "name": "Código universal de produto",
+            "value_name": "7890000000033"
+          }
+        ],
+        "seller_id": null
+      }
+    },
+    {
+      "code": 200,
+      "body": {
+        "id": "MLB4000000034",
+        "site_id": "MLB",
+        "title": "iPhone 15 128GB Preto",
+        "price": 4999.0,
+        "original_price": 5999.0,
+        "currency_id": "BRL",
+        "available_quantity": 0,
+        "sold_quantity": 1800,
+        "status": "paused",
+        "condition": "new",
+        "permalink": "https://produto.mercadolivre.com.br/MLB-4000000034-mock-_JM",
+        "thumbnail": "https://http2.mlstatic.com/D_mock-MLB4000000034-I.jpg",
+        "pictures": [
+          {
+            "secure_url": "https://http2.mlstatic.com/D_mock-MLB4000000034-O.jpg"
+          }
+        ],
+        "catalog_product_id": "MLB20000034",
+        "attributes": [
+          {
+            "id": "GTIN",
+            "name": "Código universal de produto",
+            "value_name": "7890000000034"
+          }
+        ],
+        "seller_id": 500000034,
+        "official_store_id": null
+      }
+    },
+    {
+      "code": 200,
+      "body": {
+        "id": "MLB4000000035",
+        "site_id": "MLB",
+        "title": "Capa para Galaxy S24 Silicone Antichoque",
+        "price": 29.9,
+        "original_price": 49.9,
+        "currency_id": "BRL",
+        "available_quantity": 45,
+        "sold_quantity": 30000,
+        "status": "active",
+        "condition": "new",
+        "permalink": "https://produto.mercadolivre.com.br/MLB-4000000035-mock-_JM",
+        "thumbnail": "https://http2.mlstatic.com/D_mock-MLB4000000035-I.jpg",
+        "pictures": [
+          {
+            "secure_url": "https://http2.mlstatic.com/D_mock-MLB4000000035-O.jpg"
+          }
+        ],
+        "catalog_product_id": "MLB20000035",
+        "attributes": [
+          {
+            "id": "GTIN",
+            "name": "Código universal de produto",
+            "value_name": "7890000000035"
+          }
+        ],
+        "seller_id": 500000035,
+        "official_store_id": 1235
+      }
+    }
+  ]
+}

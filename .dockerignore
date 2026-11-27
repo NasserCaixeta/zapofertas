@@ -7,3 +7,5 @@
 .superpowers
 docs
 tests
+# fixtures são lidas em runtime pelos conectores mock
+!tests/fixtures

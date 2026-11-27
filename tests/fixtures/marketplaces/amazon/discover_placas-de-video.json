@@ -1,0 +1,373 @@
+{
+  "_meta": {
+    "schema_status": "unverified",
+    "source": "https://affiliate-program.amazon.com/creatorsapi/docs/",
+    "notes": "Shape de SearchItems (Creators API, OffersV2, lowerCamelCase) inferido da documentação pública; Amazon fora do MVP (só mock)."
+  },
+  "searchResult": {
+    "totalResultCount": 6,
+    "searchURL": "https://www.amazon.com.br/s?k=mock",
+    "items": [
+      {
+        "asin": "B0ZAPM0011",
+        "detailPageURL": "https://www.amazon.com.br/dp/B0ZAPM0011",
+        "images": {
+          "primary": {
+            "large": {
+              "url": "https://m.media-amazon.com/images/I/mockB0ZAPM0011.jpg",
+              "height": 500,
+              "width": 500
+            }
+          }
+        },
+        "itemInfo": {
+          "title": {
+            "displayValue": "Placa de Vídeo RTX 4070 Super 12GB Asus Dual OC"
+          },
+          "externalIds": {
+            "eans": {
+              "displayValues": [
+                "7890000000011"
+              ]
+            }
+          }
+        },
+        "offersV2": {
+          "listings": [
+            {
+              "price": {
+                "money": {
+                  "amount": 4299.9,
+                  "currency": "BRL",
+                  "displayAmount": "R$ 4.299,90"
+                },
+                "savingBasis": {
+                  "money": {
+                    "amount": 4999.9,
+                    "currency": "BRL",
+                    "displayAmount": "R$ 4.999,90"
+                  },
+                  "savingBasisType": "LIST_PRICE"
+                }
+              },
+              "availability": {
+                "type": "IN_STOCK"
+              },
+              "condition": {
+                "value": "New"
+              },
+              "isBuyBoxWinner": true,
+              "merchantInfo": {
+                "id": "A1MOCK0011",
+                "name": "Amazon.com.br"
+              }
+            }
+          ]
+        },
+        "customerReviews": {
+          "count": 312,
+          "starRating": {
+            "value": 4.8
+          }
+        }
+      },
+      {
+        "asin": "B0ZAPM0012",
+        "detailPageURL": "https://www.amazon.com.br/dp/B0ZAPM0012",
+        "images": {
+          "primary": {
+            "large": {
+              "url": "https://m.media-amazon.com/images/I/mockB0ZAPM0012.jpg",
+              "height": 500,
+              "width": 500
+            }
+          }
+        },
+        "itemInfo": {
+          "title": {
+            "displayValue": "Placa de Vídeo RX 7800 XT 16GB Sapphire Pulse"
+          },
+          "externalIds": {
+            "eans": {
+              "displayValues": [
+                "7890000000012"
+              ]
+            }
+          }
+        },
+        "offersV2": {
+          "listings": [
+            {
+              "price": {
+                "money": {
+                  "amount": 3499.0,
+                  "currency": "BRL",
+                  "displayAmount": "R$ 3.499,00"
+                },
+                "savingBasis": {
+                  "money": {
+                    "amount": 3899.0,
+                    "currency": "BRL",
+                    "displayAmount": "R$ 3.899,00"
+                  },
+                  "savingBasisType": "LIST_PRICE"
+                }
+              },
+              "availability": {
+                "type": "IN_STOCK"
+              },
+              "condition": {
+                "value": "New"
+              },
+              "isBuyBoxWinner": true,
+              "merchantInfo": {
+                "id": "A1MOCK0012",
+                "name": "Loja Mock 12"
+              }
+            }
+          ]
+        },
+        "customerReviews": {
+          "count": 128,
+          "starRating": {
+            "value": 4.7
+          }
+        }
+      },
+      {
+        "asin": "B0ZAPM0013",
+        "detailPageURL": "https://www.amazon.com.br/dp/B0ZAPM0013",
+        "images": {
+          "primary": {
+            "large": {
+              "url": "https://m.media-amazon.com/images/I/mockB0ZAPM0013.jpg",
+              "height": 500,
+              "width": 500
+            }
+          }
+        },
+        "itemInfo": {
+          "title": {
+            "displayValue": "Placa de Vídeo RTX 4060 8GB Gigabyte Windforce OC"
+          },
+          "externalIds": {
+            "eans": {
+              "displayValues": [
+                "7890000000013"
+              ]
+            }
+          }
+        },
+        "offersV2": {
+          "listings": [
+            {
+              "price": {
+                "money": {
+                  "amount": 1899.9,
+                  "currency": "BRL",
+                  "displayAmount": "R$ 1.899,90"
+                }
+              },
+              "availability": {
+                "type": "IN_STOCK"
+              },
+              "condition": {
+                "value": "New"
+              },
+              "isBuyBoxWinner": true
+            }
+          ]
+        }
+      },
+      {
+        "asin": "B0ZAPM0014",
+        "detailPageURL": "https://www.amazon.com.br/dp/B0ZAPM0014",
+        "images": {
+          "primary": {
+            "large": {
+              "url": "https://m.media-amazon.com/images/I/mockB0ZAPM0014.jpg",
+              "height": 500,
+              "width": 500
+            }
+          }
+        },
+        "itemInfo": {
+          "title": {
+            "displayValue": "Placa de Vídeo RTX 4080 Super 16GB MSI Ventus 3X"
+          },
+          "externalIds": {
+            "eans": {
+              "displayValues": [
+                "7890000000014"
+              ]
+            }
+          }
+        },
+        "offersV2": {
+          "listings": [
+            {
+              "price": {
+                "money": {
+                  "amount": 7499.9,
+                  "currency": "BRL",
+                  "displayAmount": "R$ 7.499,90"
+                },
+                "savingBasis": {
+                  "money": {
+                    "amount": 8299.9,
+                    "currency": "BRL",
+                    "displayAmount": "R$ 8.299,90"
+                  },
+                  "savingBasisType": "LIST_PRICE"
+                }
+              },
+              "availability": {
+                "type": "OUT_OF_STOCK"
+              },
+              "condition": {
+                "value": "New"
+              },
+              "isBuyBoxWinner": true,
+              "merchantInfo": {
+                "id": "A1MOCK0014",
+                "name": "Loja Mock 14"
+              }
+            }
+          ]
+        },
+        "customerReviews": {
+          "count": 57,
+          "starRating": {
+            "value": 4.9
+          }
+        }
+      },
+      {
+        "asin": "B0ZAPM0015",
+        "detailPageURL": "https://www.amazon.com.br/dp/B0ZAPM0015",
+        "images": {
+          "primary": {
+            "large": {
+              "url": "https://m.media-amazon.com/images/I/mockB0ZAPM0015.jpg",
+              "height": 500,
+              "width": 500
+            }
+          }
+        },
+        "itemInfo": {
+          "title": {
+            "displayValue": "Suporte Antiqueda para Placa de Vídeo RGB Ajustável"
+          },
+          "externalIds": {
+            "eans": {
+              "displayValues": [
+                "7890000000015"
+              ]
+            }
+          }
+        },
+        "offersV2": {
+          "listings": [
+            {
+              "price": {
+                "money": {
+                  "amount": 49.9,
+                  "currency": "BRL",
+                  "displayAmount": "R$ 49,90"
+                },
+                "savingBasis": {
+                  "money": {
+                    "amount": 79.9,
+                    "currency": "BRL",
+                    "displayAmount": "R$ 79,90"
+                  },
+                  "savingBasisType": "LIST_PRICE"
+                }
+              },
+              "availability": {
+                "type": "IN_STOCK"
+              },
+              "condition": {
+                "value": "New"
+              },
+              "isBuyBoxWinner": true,
+              "merchantInfo": {
+                "id": "A1MOCK0015",
+                "name": "Amazon.com.br"
+              }
+            }
+          ]
+        },
+        "customerReviews": {
+          "count": 980,
+          "starRating": {
+            "value": 4.5
+          }
+        }
+      },
+      {
+        "asin": "B0ZAPM0016",
+        "detailPageURL": "https://www.amazon.com.br/dp/B0ZAPM0016",
+        "images": {
+          "primary": {
+            "large": {
+              "url": "https://m.media-amazon.com/images/I/mockB0ZAPM0016.jpg",
+              "height": 500,
+              "width": 500
+            }
+          }
+        },
+        "itemInfo": {
+          "title": {
+            "displayValue": "Placa de Vídeo RTX 3060 12GB Galax 1-Click OC"
+          },
+          "externalIds": {
+            "eans": {
+              "displayValues": [
+                "7890000000016"
+              ]
+            }
+          }
+        },
+        "offersV2": {
+          "listings": [
+            {
+              "price": {
+                "money": {
+                  "amount": 1599.9,
+                  "currency": "BRL",
+                  "displayAmount": "R$ 1.599,90"
+                },
+                "savingBasis": {
+                  "money": {
+                    "amount": 1899.9,
+                    "currency": "BRL",
+                    "displayAmount": "R$ 1.899,90"
+                  },
+                  "savingBasisType": "LIST_PRICE"
+                }
+              },
+              "availability": {
+                "type": "IN_STOCK"
+              },
+              "condition": {
+                "value": "New"
+              },
+              "isBuyBoxWinner": true,
+              "merchantInfo": {
+                "id": "A1MOCK0016",
+                "name": "Loja Mock 16"
+              }
+            }
+          ]
+        },
+        "customerReviews": {
+          "count": 2210,
+          "starRating": {
+            "value": 4.8
+          }
+        }
+      }
+    ]
+  }
+}

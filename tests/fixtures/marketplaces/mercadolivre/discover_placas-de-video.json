@@ -1,0 +1,200 @@
+{
+  "_meta": {
+    "schema_status": "unverified",
+    "source": "https://developers.mercadolivre.com.br/en_us/items-and-searches",
+    "notes": "Shape de GET /items?ids=... (multiget: lista de {code, body} com o recurso /items/{id}), embrulhado em 'results' para caber num objeto JSON com '_meta'."
+  },
+  "results": [
+    {
+      "code": 200,
+      "body": {
+        "id": "MLB4000000011",
+        "site_id": "MLB",
+        "title": "Placa de Vídeo RTX 4070 Super 12GB Asus Dual OC",
+        "price": 4299.9,
+        "original_price": 4999.9,
+        "currency_id": "BRL",
+        "available_quantity": 21,
+        "sold_quantity": 1450,
+        "status": "active",
+        "condition": "new",
+        "permalink": "https://produto.mercadolivre.com.br/MLB-4000000011-mock-_JM",
+        "thumbnail": "https://http2.mlstatic.com/D_mock-MLB4000000011-I.jpg",
+        "pictures": [
+          {
+            "secure_url": "https://http2.mlstatic.com/D_mock-MLB4000000011-O.jpg"
+          }
+        ],
+        "catalog_product_id": "MLB20000011",
+        "attributes": [
+          {
+            "id": "GTIN",
+            "name": "Código universal de produto",
+            "value_name": "7890000000011"
+          }
+        ],
+        "seller_id": 500000011,
+        "official_store_id": 1211
+      }
+    },
+    {
+      "code": 200,
+      "body": {
+        "id": "MLB4000000012",
+        "site_id": "MLB",
+        "title": "Placa de Vídeo RX 7800 XT 16GB Sapphire Pulse",
+        "price": 3499.0,
+        "original_price": 3899.0,
+        "currency_id": "BRL",
+        "available_quantity": 22,
+        "sold_quantity": 640,
+        "status": "active",
+        "condition": "new",
+        "permalink": "https://produto.mercadolivre.com.br/MLB-4000000012-mock-_JM",
+        "thumbnail": "https://http2.mlstatic.com/D_mock-MLB4000000012-I.jpg",
+        "pictures": [
+          {
+            "secure_url": "https://http2.mlstatic.com/D_mock-MLB4000000012-O.jpg"
+          }
+        ],
+        "catalog_product_id": "MLB20000012",
+        "attributes": [
+          {
+            "id": "GTIN",
+            "name": "Código universal de produto",
+            "value_name": "7890000000012"
+          }
+        ],
+        "seller_id": 500000012,
+        "official_store_id": null
+      }
+    },
+    {
+      "code": 200,
+      "body": {
+        "id": "MLB4000000013",
+        "site_id": "MLB",
+        "title": "Placa de Vídeo RTX 4060 8GB Gigabyte Windforce OC",
+        "price": 1899.9,
+        "original_price": null,
+        "currency_id": "BRL",
+        "available_quantity": 23,
+        "sold_quantity": 0,
+        "status": "active",
+        "condition": "new",
+        "permalink": "https://produto.mercadolivre.com.br/MLB-4000000013-mock-_JM",
+        "thumbnail": "https://http2.mlstatic.com/D_mock-MLB4000000013-I.jpg",
+        "pictures": [
+          {
+            "secure_url": "https://http2.mlstatic.com/D_mock-MLB4000000013-O.jpg"
+          }
+        ],
+        "catalog_product_id": "MLB20000013",
+        "attributes": [
+          {
+            "id": "GTIN",
+            "name": "Código universal de produto",
+            "value_name": "7890000000013"
+          }
+        ],
+        "seller_id": null
+      }
+    },
+    {
+      "code": 200,
+      "body": {
+        "id": "MLB4000000014",
+        "site_id": "MLB",
+        "title": "Placa de Vídeo RTX 4080 Super 16GB MSI Ventus 3X",
+        "price": 7499.9,
+        "original_price": 8299.9,
+        "currency_id": "BRL",
+        "available_quantity": 0,
+        "sold_quantity": 98,
+        "status": "paused",
+        "condition": "new",
+        "permalink": "https://produto.mercadolivre.com.br/MLB-4000000014-mock-_JM",
+        "thumbnail": "https://http2.mlstatic.com/D_mock-MLB4000000014-I.jpg",
+        "pictures": [
+          {
+            "secure_url": "https://http2.mlstatic.com/D_mock-MLB4000000014-O.jpg"
+          }
+        ],
+        "catalog_product_id": "MLB20000014",
+        "attributes": [
+          {
+            "id": "GTIN",
+            "name": "Código universal de produto",
+            "value_name": "7890000000014"
+          }
+        ],
+        "seller_id": 500000014,
+        "official_store_id": null
+      }
+    },
+    {
+      "code": 200,
+      "body": {
+        "id": "MLB4000000015",
+        "site_id": "MLB",
+        "title": "Suporte Antiqueda para Placa de Vídeo RGB Ajustável",
+        "price": 49.9,
+        "original_price": 79.9,
+        "currency_id": "BRL",
+        "available_quantity": 25,
+        "sold_quantity": 5400,
+        "status": "active",
+        "condition": "new",
+        "permalink": "https://produto.mercadolivre.com.br/MLB-4000000015-mock-_JM",
+        "thumbnail": "https://http2.mlstatic.com/D_mock-MLB4000000015-I.jpg",
+        "pictures": [
+          {
+            "secure_url": "https://http2.mlstatic.com/D_mock-MLB4000000015-O.jpg"
+          }
+        ],
+        "catalog_product_id": "MLB20000015",
+        "attributes": [
+          {
+            "id": "GTIN",
+            "name": "Código universal de produto",
+            "value_name": "7890000000015"
+          }
+        ],
+        "seller_id": 500000015,
+        "official_store_id": 1215
+      }
+    },
+    {
+      "code": 200,
+      "body": {
+        "id": "MLB4000000016",
+        "site_id": "MLB",
+        "title": "Placa de Vídeo RTX 3060 12GB Galax 1-Click OC",
+        "price": 1599.9,
+        "original_price": 1899.9,
+        "currency_id": "BRL",
+        "available_quantity": 26,
+        "sold_quantity": 8900,
+        "status": "active",
+        "condition": "new",
+        "permalink": "https://produto.mercadolivre.com.br/MLB-4000000016-mock-_JM",
+        "thumbnail": "https://http2.mlstatic.com/D_mock-MLB4000000016-I.jpg",
+        "pictures": [
+          {
+            "secure_url": "https://http2.mlstatic.com/D_mock-MLB4000000016-O.jpg"
+          }
+        ],
+        "catalog_product_id": "MLB20000016",
+        "attributes": [
+          {
+            "id": "GTIN",
+            "name": "Código universal de produto",
+            "value_name": "7890000000016"
+          }
+        ],
+        "seller_id": 500000016,
+        "official_store_id": null
+      }
+    }
+  ]
+}

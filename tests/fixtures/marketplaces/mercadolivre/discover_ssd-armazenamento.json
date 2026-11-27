@@ -1,0 +1,168 @@
+{
+  "_meta": {
+    "schema_status": "unverified",
+    "source": "https://developers.mercadolivre.com.br/en_us/items-and-searches",
+    "notes": "Shape de GET /items?ids=... (multiget: lista de {code, body} com o recurso /items/{id}), embrulhado em 'results' para caber num objeto JSON com '_meta'."
+  },
+  "results": [
+    {
+      "code": 200,
+      "body": {
+        "id": "MLB4000000021",
+        "site_id": "MLB",
+        "title": "SSD Kingston NV2 1TB NVMe M.2 2280",
+        "price": 379.9,
+        "original_price": 499.9,
+        "currency_id": "BRL",
+        "available_quantity": 31,
+        "sold_quantity": 21000,
+        "status": "active",
+        "condition": "new",
+        "permalink": "https://produto.mercadolivre.com.br/MLB-4000000021-mock-_JM",
+        "thumbnail": "https://http2.mlstatic.com/D_mock-MLB4000000021-I.jpg",
+        "pictures": [
+          {
+            "secure_url": "https://http2.mlstatic.com/D_mock-MLB4000000021-O.jpg"
+          }
+        ],
+        "catalog_product_id": "MLB20000021",
+        "attributes": [
+          {
+            "id": "GTIN",
+            "name": "Código universal de produto",
+            "value_name": "7890000000021"
+          }
+        ],
+        "seller_id": 500000021,
+        "official_store_id": 1221
+      }
+    },
+    {
+      "code": 200,
+      "body": {
+        "id": "MLB4000000022",
+        "site_id": "MLB",
+        "title": "SSD Samsung 990 Pro 2TB NVMe M.2 PCIe 4.0",
+        "price": 1299.9,
+        "original_price": 1599.9,
+        "currency_id": "BRL",
+        "available_quantity": 32,
+        "sold_quantity": 2300,
+        "status": "active",
+        "condition": "new",
+        "permalink": "https://produto.mercadolivre.com.br/MLB-4000000022-mock-_JM",
+        "thumbnail": "https://http2.mlstatic.com/D_mock-MLB4000000022-I.jpg",
+        "pictures": [
+          {
+            "secure_url": "https://http2.mlstatic.com/D_mock-MLB4000000022-O.jpg"
+          }
+        ],
+        "catalog_product_id": "MLB20000022",
+        "attributes": [
+          {
+            "id": "GTIN",
+            "name": "Código universal de produto",
+            "value_name": "7890000000022"
+          }
+        ],
+        "seller_id": 500000022,
+        "official_store_id": null
+      }
+    },
+    {
+      "code": 200,
+      "body": {
+        "id": "MLB4000000023",
+        "site_id": "MLB",
+        "title": "SSD WD Blue SN580 1TB NVMe M.2",
+        "price": 429.9,
+        "original_price": null,
+        "currency_id": "BRL",
+        "available_quantity": 33,
+        "sold_quantity": 0,
+        "status": "active",
+        "condition": "new",
+        "permalink": "https://produto.mercadolivre.com.br/MLB-4000000023-mock-_JM",
+        "thumbnail": "https://http2.mlstatic.com/D_mock-MLB4000000023-I.jpg",
+        "pictures": [
+          {
+            "secure_url": "https://http2.mlstatic.com/D_mock-MLB4000000023-O.jpg"
+          }
+        ],
+        "catalog_product_id": "MLB20000023",
+        "attributes": [
+          {
+            "id": "GTIN",
+            "name": "Código universal de produto",
+            "value_name": "7890000000023"
+          }
+        ],
+        "seller_id": null
+      }
+    },
+    {
+      "code": 200,
+      "body": {
+        "id": "MLB4000000024",
+        "site_id": "MLB",
+        "title": "SSD Crucial P3 Plus 4TB NVMe M.2",
+        "price": 1899.0,
+        "original_price": 2299.0,
+        "currency_id": "BRL",
+        "available_quantity": 0,
+        "sold_quantity": 450,
+        "status": "paused",
+        "condition": "new",
+        "permalink": "https://produto.mercadolivre.com.br/MLB-4000000024-mock-_JM",
+        "thumbnail": "https://http2.mlstatic.com/D_mock-MLB4000000024-I.jpg",
+        "pictures": [
+          {
+            "secure_url": "https://http2.mlstatic.com/D_mock-MLB4000000024-O.jpg"
+          }
+        ],
+        "catalog_product_id": "MLB20000024",
+        "attributes": [
+          {
+            "id": "GTIN",
+            "name": "Código universal de produto",
+            "value_name": "7890000000024"
+          }
+        ],
+        "seller_id": 500000024,
+        "official_store_id": null
+      }
+    },
+    {
+      "code": 200,
+      "body": {
+        "id": "MLB4000000025",
+        "site_id": "MLB",
+        "title": "Case Gaveta para SSD M.2 NVMe USB-C 10Gbps",
+        "price": 89.9,
+        "original_price": 129.9,
+        "currency_id": "BRL",
+        "available_quantity": 35,
+        "sold_quantity": 12000,
+        "status": "active",
+        "condition": "new",
+        "permalink": "https://produto.mercadolivre.com.br/MLB-4000000025-mock-_JM",
+        "thumbnail": "https://http2.mlstatic.com/D_mock-MLB4000000025-I.jpg",
+        "pictures": [
+          {
+            "secure_url": "https://http2.mlstatic.com/D_mock-MLB4000000025-O.jpg"
+          }
+        ],
+        "catalog_product_id": "MLB20000025",
+        "attributes": [
+          {
+            "id": "GTIN",
+            "name": "Código universal de produto",
+            "value_name": "7890000000025"
+          }
+        ],
+        "seller_id": 500000025,
+        "official_store_id": 1225
+      }
+    }
+  ]
+}

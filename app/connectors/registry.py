@@ -16,6 +16,7 @@ from app.connectors.base import (
     SubIds,
     UnsupportedCapability,
 )
+from app.connectors.mock import AliExpressMock, AmazonMock, MercadoLivreMock, ShopeeMock
 from app.core.config import MARKETPLACE_CODES, MarketplaceCode, Settings
 
 if TYPE_CHECKING:
@@ -23,8 +24,12 @@ if TYPE_CHECKING:
 
 ConnectorFactory = Callable[[], MarketplaceConnector]
 
-# Preenchido na Task 7 (mocks dos 4 marketplaces).
-MOCK_FACTORIES: dict[MarketplaceCode, ConnectorFactory] = {}
+MOCK_FACTORIES: dict[MarketplaceCode, ConnectorFactory] = {
+    "shopee": ShopeeMock,
+    "aliexpress": AliExpressMock,
+    "amazon": AmazonMock,
+    "mercadolivre": MercadoLivreMock,
+}
 
 
 class NotImplementedConnector:

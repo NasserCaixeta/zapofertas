@@ -1,0 +1,115 @@
+{
+  "_meta": {
+    "schema_status": "unverified",
+    "source": "https://beta.pkg.go.dev/github.com/bububa/opentaobao@v1.2.1/api/aecreatives",
+    "notes": "Shape de aliexpress.affiliate.hotproduct.query segundo SDK de terceiros. Campo 'available_stock' é hipótese do mock para representar indisponibilidade."
+  },
+  "aliexpress_affiliate_hotproduct_query_response": {
+    "resp_result": {
+      "resp_code": 200,
+      "resp_msg": "Call succeeds",
+      "result": {
+        "current_page_no": 1,
+        "current_record_count": 5,
+        "total_record_count": 5,
+        "products": {
+          "product": [
+            {
+              "product_id": 1005008000031,
+              "product_title": "Smartphone Samsung Galaxy S24 256GB 8GB RAM",
+              "product_detail_url": "https://pt.aliexpress.com/item/1005008000031.html",
+              "product_main_image_url": "https://ae01.alicdn.com/kf/mock1005008000031.jpg",
+              "target_sale_price": "3999.00",
+              "target_sale_price_currency": "BRL",
+              "lastest_volume": 4100,
+              "commission_rate": "7.0%",
+              "promotion_link": "https://s.click.aliexpress.com/e/_mock1005008000031",
+              "first_level_category_name": "Computer & Office",
+              "target_original_price": "5499.00",
+              "target_original_price_currency": "BRL",
+              "discount": "27%",
+              "evaluate_rate": "96.0%",
+              "shop_id": 1100000031,
+              "shop_url": "https://pt.aliexpress.com/store/1100000031",
+              "promo_code_info": {
+                "promo_code": "BRTECH31",
+                "code_value": "R$ 30"
+              },
+              "available_stock": 131
+            },
+            {
+              "product_id": 1005008000032,
+              "product_title": "Smartphone Xiaomi Redmi Note 13 Pro 256GB",
+              "product_detail_url": "https://pt.aliexpress.com/item/1005008000032.html",
+              "product_main_image_url": "https://ae01.alicdn.com/kf/mock1005008000032.jpg",
+              "target_sale_price": "1599.90",
+              "target_sale_price_currency": "BRL",
+              "lastest_volume": 15000,
+              "commission_rate": "7.0%",
+              "promotion_link": "https://s.click.aliexpress.com/e/_mock1005008000032",
+              "first_level_category_name": "Computer & Office",
+              "target_original_price": "1999.90",
+              "target_original_price_currency": "BRL",
+              "discount": "20%",
+              "evaluate_rate": "94.0%",
+              "shop_id": 1100000032,
+              "shop_url": "https://pt.aliexpress.com/store/1100000032",
+              "available_stock": 132
+            },
+            {
+              "product_id": 1005008000033,
+              "product_title": "Smartphone Motorola Moto G85 5G 256GB",
+              "product_detail_url": "https://pt.aliexpress.com/item/1005008000033.html",
+              "product_main_image_url": "https://ae01.alicdn.com/kf/mock1005008000033.jpg",
+              "target_sale_price": "1299.00",
+              "target_sale_price_currency": "BRL",
+              "lastest_volume": 0,
+              "commission_rate": "7.0%",
+              "promotion_link": "https://s.click.aliexpress.com/e/_mock1005008000033",
+              "first_level_category_name": "Computer & Office",
+              "available_stock": 133
+            },
+            {
+              "product_id": 1005008000034,
+              "product_title": "iPhone 15 128GB Preto",
+              "product_detail_url": "https://pt.aliexpress.com/item/1005008000034.html",
+              "product_main_image_url": "https://ae01.alicdn.com/kf/mock1005008000034.jpg",
+              "target_sale_price": "4999.00",
+              "target_sale_price_currency": "BRL",
+              "lastest_volume": 1800,
+              "commission_rate": "7.0%",
+              "promotion_link": "https://s.click.aliexpress.com/e/_mock1005008000034",
+              "first_level_category_name": "Computer & Office",
+              "target_original_price": "5999.00",
+              "target_original_price_currency": "BRL",
+              "discount": "17%",
+              "evaluate_rate": "98.0%",
+              "shop_id": 1100000034,
+              "shop_url": "https://pt.aliexpress.com/store/1100000034",
+              "available_stock": 0
+            },
+            {
+              "product_id": 1005008000035,
+              "product_title": "Capa para Galaxy S24 Silicone Antichoque",
+              "product_detail_url": "https://pt.aliexpress.com/item/1005008000035.html",
+              "product_main_image_url": "https://ae01.alicdn.com/kf/mock1005008000035.jpg",
+              "target_sale_price": "29.90",
+              "target_sale_price_currency": "BRL",
+              "lastest_volume": 30000,
+              "commission_rate": "7.0%",
+              "promotion_link": "https://s.click.aliexpress.com/e/_mock1005008000035",
+              "first_level_category_name": "Computer & Office",
+              "target_original_price": "49.90",
+              "target_original_price_currency": "BRL",
+              "discount": "40%",
+              "evaluate_rate": "88.0%",
+              "shop_id": 1100000035,
+              "shop_url": "https://pt.aliexpress.com/store/1100000035",
+              "available_stock": 135
+            }
+          ]
+        }
+      }
+    }
+  }
+}

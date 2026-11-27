@@ -144,3 +144,13 @@ def test_affiliate_link_result_model():
         generated_by="mock",
     )
     assert r.url.host == "mock.zapofertas.invalid"
+
+
+def test_default_registry_local_has_four_mocks(settings_local):
+    reg = build_registry(settings_local)
+    assert set(reg) == {"shopee", "aliexpress", "amazon", "mercadolivre"}
+    assert all(c.data_origin == "mock" for c in reg.values())
+
+
+def test_default_registry_production_has_no_mocks(settings_prod_mock_flag_on):
+    assert build_registry(settings_prod_mock_flag_on) == {}

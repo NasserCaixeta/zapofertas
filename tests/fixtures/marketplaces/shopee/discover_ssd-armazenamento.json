@@ -1,0 +1,126 @@
+{
+  "_meta": {
+    "schema_status": "unverified",
+    "source": "https://github.com/gregojoao/shopee-affiliate",
+    "notes": "Shape de productOfferV2 (GraphQL) segundo wrappers de terceiros; preços em string. Campos 'priceBeforeDiscount' e 'stock' são hipóteses do mock (preço original e indisponibilidade)."
+  },
+  "data": {
+    "productOfferV2": {
+      "nodes": [
+        {
+          "itemId": 22000000021,
+          "productName": "SSD Kingston NV2 1TB NVMe M.2 2280",
+          "priceMin": "379.90",
+          "priceMax": "379.90",
+          "commissionRate": "0.08",
+          "sales": 21000,
+          "imageUrl": "https://down-br.img.susercontent.com/file/br-mock-22000000021",
+          "productLink": "https://shopee.com.br/product/330000021/22000000021",
+          "offerLink": "https://s.shopee.com.br/mock22000000021",
+          "productCatIds": [
+            100635,
+            100636
+          ],
+          "priceBeforeDiscount": "499.90",
+          "priceDiscountRate": 24,
+          "ratingStar": "4.9",
+          "shopId": 330000021,
+          "shopName": "Loja Mock 21",
+          "shopType": [
+            1
+          ],
+          "stock": 71
+        },
+        {
+          "itemId": 22000000022,
+          "productName": "SSD Samsung 990 Pro 2TB NVMe M.2 PCIe 4.0",
+          "priceMin": "1299.90",
+          "priceMax": "1299.90",
+          "commissionRate": "0.08",
+          "sales": 2300,
+          "imageUrl": "https://down-br.img.susercontent.com/file/br-mock-22000000022",
+          "productLink": "https://shopee.com.br/product/330000022/22000000022",
+          "offerLink": "https://s.shopee.com.br/mock22000000022",
+          "productCatIds": [
+            100635,
+            100637
+          ],
+          "priceBeforeDiscount": "1599.90",
+          "priceDiscountRate": 19,
+          "ratingStar": "4.9",
+          "shopId": 330000022,
+          "shopName": "Loja Mock 22",
+          "shopType": [],
+          "stock": 72
+        },
+        {
+          "itemId": 22000000023,
+          "productName": "SSD WD Blue SN580 1TB NVMe M.2",
+          "priceMin": "429.90",
+          "priceMax": "429.90",
+          "commissionRate": "0.08",
+          "sales": 0,
+          "imageUrl": "https://down-br.img.susercontent.com/file/br-mock-22000000023",
+          "productLink": "https://shopee.com.br/product/330000023/22000000023",
+          "offerLink": "https://s.shopee.com.br/mock22000000023",
+          "productCatIds": [
+            100635,
+            100638
+          ],
+          "stock": 73
+        },
+        {
+          "itemId": 22000000024,
+          "productName": "SSD Crucial P3 Plus 4TB NVMe M.2",
+          "priceMin": "1899.00",
+          "priceMax": "1899.00",
+          "commissionRate": "0.08",
+          "sales": 450,
+          "imageUrl": "https://down-br.img.susercontent.com/file/br-mock-22000000024",
+          "productLink": "https://shopee.com.br/product/330000024/22000000024",
+          "offerLink": "https://s.shopee.com.br/mock22000000024",
+          "productCatIds": [
+            100635,
+            100636
+          ],
+          "priceBeforeDiscount": "2299.00",
+          "priceDiscountRate": 17,
+          "ratingStar": "4.7",
+          "shopId": 330000024,
+          "shopName": "Loja Mock 24",
+          "shopType": [],
+          "stock": 0
+        },
+        {
+          "itemId": 22000000025,
+          "productName": "Case Gaveta para SSD M.2 NVMe USB-C 10Gbps",
+          "priceMin": "89.90",
+          "priceMax": "89.90",
+          "commissionRate": "0.08",
+          "sales": 12000,
+          "imageUrl": "https://down-br.img.susercontent.com/file/br-mock-22000000025",
+          "productLink": "https://shopee.com.br/product/330000025/22000000025",
+          "offerLink": "https://s.shopee.com.br/mock22000000025",
+          "productCatIds": [
+            100635,
+            100637
+          ],
+          "priceBeforeDiscount": "129.90",
+          "priceDiscountRate": 31,
+          "ratingStar": "4.6",
+          "shopId": 330000025,
+          "shopName": "Loja Mock 25",
+          "shopType": [
+            1
+          ],
+          "stock": 75
+        }
+      ],
+      "pageInfo": {
+        "page": 1,
+        "limit": 50,
+        "hasNextPage": false
+      }
+    }
+  }
+}

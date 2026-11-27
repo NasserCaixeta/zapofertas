@@ -1,0 +1,310 @@
+{
+  "_meta": {
+    "schema_status": "unverified",
+    "source": "https://affiliate-program.amazon.com/creatorsapi/docs/",
+    "notes": "Shape de SearchItems (Creators API, OffersV2, lowerCamelCase) inferido da documentação pública; Amazon fora do MVP (só mock)."
+  },
+  "searchResult": {
+    "totalResultCount": 5,
+    "searchURL": "https://www.amazon.com.br/s?k=mock",
+    "items": [
+      {
+        "asin": "B0ZAPM0021",
+        "detailPageURL": "https://www.amazon.com.br/dp/B0ZAPM0021",
+        "images": {
+          "primary": {
+            "large": {
+              "url": "https://m.media-amazon.com/images/I/mockB0ZAPM0021.jpg",
+              "height": 500,
+              "width": 500
+            }
+          }
+        },
+        "itemInfo": {
+          "title": {
+            "displayValue": "SSD Kingston NV2 1TB NVMe M.2 2280"
+          },
+          "externalIds": {
+            "eans": {
+              "displayValues": [
+                "7890000000021"
+              ]
+            }
+          }
+        },
+        "offersV2": {
+          "listings": [
+            {
+              "price": {
+                "money": {
+                  "amount": 379.9,
+                  "currency": "BRL",
+                  "displayAmount": "R$ 379,90"
+                },
+                "savingBasis": {
+                  "money": {
+                    "amount": 499.9,
+                    "currency": "BRL",
+                    "displayAmount": "R$ 499,90"
+                  },
+                  "savingBasisType": "LIST_PRICE"
+                }
+              },
+              "availability": {
+                "type": "IN_STOCK"
+              },
+              "condition": {
+                "value": "New"
+              },
+              "isBuyBoxWinner": true,
+              "merchantInfo": {
+                "id": "A1MOCK0021",
+                "name": "Amazon.com.br"
+              }
+            }
+          ]
+        },
+        "customerReviews": {
+          "count": 5120,
+          "starRating": {
+            "value": 4.9
+          }
+        }
+      },
+      {
+        "asin": "B0ZAPM0022",
+        "detailPageURL": "https://www.amazon.com.br/dp/B0ZAPM0022",
+        "images": {
+          "primary": {
+            "large": {
+              "url": "https://m.media-amazon.com/images/I/mockB0ZAPM0022.jpg",
+              "height": 500,
+              "width": 500
+            }
+          }
+        },
+        "itemInfo": {
+          "title": {
+            "displayValue": "SSD Samsung 990 Pro 2TB NVMe M.2 PCIe 4.0"
+          },
+          "externalIds": {
+            "eans": {
+              "displayValues": [
+                "7890000000022"
+              ]
+            }
+          }
+        },
+        "offersV2": {
+          "listings": [
+            {
+              "price": {
+                "money": {
+                  "amount": 1299.9,
+                  "currency": "BRL",
+                  "displayAmount": "R$ 1.299,90"
+                },
+                "savingBasis": {
+                  "money": {
+                    "amount": 1599.9,
+                    "currency": "BRL",
+                    "displayAmount": "R$ 1.599,90"
+                  },
+                  "savingBasisType": "LIST_PRICE"
+                }
+              },
+              "availability": {
+                "type": "IN_STOCK"
+              },
+              "condition": {
+                "value": "New"
+              },
+              "isBuyBoxWinner": true,
+              "merchantInfo": {
+                "id": "A1MOCK0022",
+                "name": "Loja Mock 22"
+              }
+            }
+          ]
+        },
+        "customerReviews": {
+          "count": 870,
+          "starRating": {
+            "value": 4.9
+          }
+        }
+      },
+      {
+        "asin": "B0ZAPM0023",
+        "detailPageURL": "https://www.amazon.com.br/dp/B0ZAPM0023",
+        "images": {
+          "primary": {
+            "large": {
+              "url": "https://m.media-amazon.com/images/I/mockB0ZAPM0023.jpg",
+              "height": 500,
+              "width": 500
+            }
+          }
+        },
+        "itemInfo": {
+          "title": {
+            "displayValue": "SSD WD Blue SN580 1TB NVMe M.2"
+          },
+          "externalIds": {
+            "eans": {
+              "displayValues": [
+                "7890000000023"
+              ]
+            }
+          }
+        },
+        "offersV2": {
+          "listings": [
+            {
+              "price": {
+                "money": {
+                  "amount": 429.9,
+                  "currency": "BRL",
+                  "displayAmount": "R$ 429,90"
+                }
+              },
+              "availability": {
+                "type": "IN_STOCK"
+              },
+              "condition": {
+                "value": "New"
+              },
+              "isBuyBoxWinner": true
+            }
+          ]
+        }
+      },
+      {
+        "asin": "B0ZAPM0024",
+        "detailPageURL": "https://www.amazon.com.br/dp/B0ZAPM0024",
+        "images": {
+          "primary": {
+            "large": {
+              "url": "https://m.media-amazon.com/images/I/mockB0ZAPM0024.jpg",
+              "height": 500,
+              "width": 500
+            }
+          }
+        },
+        "itemInfo": {
+          "title": {
+            "displayValue": "SSD Crucial P3 Plus 4TB NVMe M.2"
+          },
+          "externalIds": {
+            "eans": {
+              "displayValues": [
+                "7890000000024"
+              ]
+            }
+          }
+        },
+        "offersV2": {
+          "listings": [
+            {
+              "price": {
+                "money": {
+                  "amount": 1899.0,
+                  "currency": "BRL",
+                  "displayAmount": "R$ 1.899,00"
+                },
+                "savingBasis": {
+                  "money": {
+                    "amount": 2299.0,
+                    "currency": "BRL",
+                    "displayAmount": "R$ 2.299,00"
+                  },
+                  "savingBasisType": "LIST_PRICE"
+                }
+              },
+              "availability": {
+                "type": "OUT_OF_STOCK"
+              },
+              "condition": {
+                "value": "New"
+              },
+              "isBuyBoxWinner": true,
+              "merchantInfo": {
+                "id": "A1MOCK0024",
+                "name": "Loja Mock 24"
+              }
+            }
+          ]
+        },
+        "customerReviews": {
+          "count": 210,
+          "starRating": {
+            "value": 4.7
+          }
+        }
+      },
+      {
+        "asin": "B0ZAPM0025",
+        "detailPageURL": "https://www.amazon.com.br/dp/B0ZAPM0025",
+        "images": {
+          "primary": {
+            "large": {
+              "url": "https://m.media-amazon.com/images/I/mockB0ZAPM0025.jpg",
+              "height": 500,
+              "width": 500
+            }
+          }
+        },
+        "itemInfo": {
+          "title": {
+            "displayValue": "Case Gaveta para SSD M.2 NVMe USB-C 10Gbps"
+          },
+          "externalIds": {
+            "eans": {
+              "displayValues": [
+                "7890000000025"
+              ]
+            }
+          }
+        },
+        "offersV2": {
+          "listings": [
+            {
+              "price": {
+                "money": {
+                  "amount": 89.9,
+                  "currency": "BRL",
+                  "displayAmount": "R$ 89,90"
+                },
+                "savingBasis": {
+                  "money": {
+                    "amount": 129.9,
+                    "currency": "BRL",
+                    "displayAmount": "R$ 129,90"
+                  },
+                  "savingBasisType": "LIST_PRICE"
+                }
+              },
+              "availability": {
+                "type": "IN_STOCK"
+              },
+              "condition": {
+                "value": "New"
+              },
+              "isBuyBoxWinner": true,
+              "merchantInfo": {
+                "id": "A1MOCK0025",
+                "name": "Amazon.com.br"
+              }
+            }
+          ]
+        },
+        "customerReviews": {
+          "count": 3300,
+          "starRating": {
+            "value": 4.6
+          }
+        }
+      }
+    ]
+  }
+}

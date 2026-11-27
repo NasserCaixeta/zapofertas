@@ -1,0 +1,126 @@
+{
+  "_meta": {
+    "schema_status": "unverified",
+    "source": "https://github.com/gregojoao/shopee-affiliate",
+    "notes": "Shape de productOfferV2 (GraphQL) segundo wrappers de terceiros; preços em string. Campos 'priceBeforeDiscount' e 'stock' são hipóteses do mock (preço original e indisponibilidade)."
+  },
+  "data": {
+    "productOfferV2": {
+      "nodes": [
+        {
+          "itemId": 22000000031,
+          "productName": "Smartphone Samsung Galaxy S24 256GB 8GB RAM",
+          "priceMin": "3999.00",
+          "priceMax": "3999.00",
+          "commissionRate": "0.08",
+          "sales": 4100,
+          "imageUrl": "https://down-br.img.susercontent.com/file/br-mock-22000000031",
+          "productLink": "https://shopee.com.br/product/330000031/22000000031",
+          "offerLink": "https://s.shopee.com.br/mock22000000031",
+          "productCatIds": [
+            100635,
+            100637
+          ],
+          "priceBeforeDiscount": "5499.00",
+          "priceDiscountRate": 27,
+          "ratingStar": "4.8",
+          "shopId": 330000031,
+          "shopName": "Loja Mock 31",
+          "shopType": [
+            1
+          ],
+          "stock": 81
+        },
+        {
+          "itemId": 22000000032,
+          "productName": "Smartphone Xiaomi Redmi Note 13 Pro 256GB",
+          "priceMin": "1599.90",
+          "priceMax": "1599.90",
+          "commissionRate": "0.08",
+          "sales": 15000,
+          "imageUrl": "https://down-br.img.susercontent.com/file/br-mock-22000000032",
+          "productLink": "https://shopee.com.br/product/330000032/22000000032",
+          "offerLink": "https://s.shopee.com.br/mock22000000032",
+          "productCatIds": [
+            100635,
+            100638
+          ],
+          "priceBeforeDiscount": "1999.90",
+          "priceDiscountRate": 20,
+          "ratingStar": "4.7",
+          "shopId": 330000032,
+          "shopName": "Loja Mock 32",
+          "shopType": [],
+          "stock": 82
+        },
+        {
+          "itemId": 22000000033,
+          "productName": "Smartphone Motorola Moto G85 5G 256GB",
+          "priceMin": "1299.00",
+          "priceMax": "1299.00",
+          "commissionRate": "0.08",
+          "sales": 0,
+          "imageUrl": "https://down-br.img.susercontent.com/file/br-mock-22000000033",
+          "productLink": "https://shopee.com.br/product/330000033/22000000033",
+          "offerLink": "https://s.shopee.com.br/mock22000000033",
+          "productCatIds": [
+            100635,
+            100636
+          ],
+          "stock": 83
+        },
+        {
+          "itemId": 22000000034,
+          "productName": "iPhone 15 128GB Preto",
+          "priceMin": "4999.00",
+          "priceMax": "4999.00",
+          "commissionRate": "0.08",
+          "sales": 1800,
+          "imageUrl": "https://down-br.img.susercontent.com/file/br-mock-22000000034",
+          "productLink": "https://shopee.com.br/product/330000034/22000000034",
+          "offerLink": "https://s.shopee.com.br/mock22000000034",
+          "productCatIds": [
+            100635,
+            100637
+          ],
+          "priceBeforeDiscount": "5999.00",
+          "priceDiscountRate": 17,
+          "ratingStar": "4.9",
+          "shopId": 330000034,
+          "shopName": "Loja Mock 34",
+          "shopType": [],
+          "stock": 0
+        },
+        {
+          "itemId": 22000000035,
+          "productName": "Capa para Galaxy S24 Silicone Antichoque",
+          "priceMin": "29.90",
+          "priceMax": "29.90",
+          "commissionRate": "0.08",
+          "sales": 30000,
+          "imageUrl": "https://down-br.img.susercontent.com/file/br-mock-22000000035",
+          "productLink": "https://shopee.com.br/product/330000035/22000000035",
+          "offerLink": "https://s.shopee.com.br/mock22000000035",
+          "productCatIds": [
+            100635,
+            100638
+          ],
+          "priceBeforeDiscount": "49.90",
+          "priceDiscountRate": 40,
+          "ratingStar": "4.4",
+          "shopId": 330000035,
+          "shopName": "Loja Mock 35",
+          "shopType": [
+            1
+          ],
+          "stock": 85
+        }
+      ],
+      "pageInfo": {
+        "page": 1,
+        "limit": 50,
+        "hasNextPage": false
+      }
+    }
+  }
+}

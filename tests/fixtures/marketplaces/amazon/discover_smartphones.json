@@ -1,0 +1,310 @@
+{
+  "_meta": {
+    "schema_status": "unverified",
+    "source": "https://affiliate-program.amazon.com/creatorsapi/docs/",
+    "notes": "Shape de SearchItems (Creators API, OffersV2, lowerCamelCase) inferido da documentação pública; Amazon fora do MVP (só mock)."
+  },
+  "searchResult": {
+    "totalResultCount": 5,
+    "searchURL": "https://www.amazon.com.br/s?k=mock",
+    "items": [
+      {
+        "asin": "B0ZAPM0031",
+        "detailPageURL": "https://www.amazon.com.br/dp/B0ZAPM0031",
+        "images": {
+          "primary": {
+            "large": {
+              "url": "https://m.media-amazon.com/images/I/mockB0ZAPM0031.jpg",
+              "height": 500,
+              "width": 500
+            }
+          }
+        },
+        "itemInfo": {
+          "title": {
+            "displayValue": "Smartphone Samsung Galaxy S24 256GB 8GB RAM"
+          },
+          "externalIds": {
+            "eans": {
+              "displayValues": [
+                "7890000000031"
+              ]
+            }
+          }
+        },
+        "offersV2": {
+          "listings": [
+            {
+              "price": {
+                "money": {
+                  "amount": 3999.0,
+                  "currency": "BRL",
+                  "displayAmount": "R$ 3.999,00"
+                },
+                "savingBasis": {
+                  "money": {
+                    "amount": 5499.0,
+                    "currency": "BRL",
+                    "displayAmount": "R$ 5.499,00"
+                  },
+                  "savingBasisType": "LIST_PRICE"
+                }
+              },
+              "availability": {
+                "type": "IN_STOCK"
+              },
+              "condition": {
+                "value": "New"
+              },
+              "isBuyBoxWinner": true,
+              "merchantInfo": {
+                "id": "A1MOCK0031",
+                "name": "Amazon.com.br"
+              }
+            }
+          ]
+        },
+        "customerReviews": {
+          "count": 1530,
+          "starRating": {
+            "value": 4.8
+          }
+        }
+      },
+      {
+        "asin": "B0ZAPM0032",
+        "detailPageURL": "https://www.amazon.com.br/dp/B0ZAPM0032",
+        "images": {
+          "primary": {
+            "large": {
+              "url": "https://m.media-amazon.com/images/I/mockB0ZAPM0032.jpg",
+              "height": 500,
+              "width": 500
+            }
+          }
+        },
+        "itemInfo": {
+          "title": {
+            "displayValue": "Smartphone Xiaomi Redmi Note 13 Pro 256GB"
+          },
+          "externalIds": {
+            "eans": {
+              "displayValues": [
+                "7890000000032"
+              ]
+            }
+          }
+        },
+        "offersV2": {
+          "listings": [
+            {
+              "price": {
+                "money": {
+                  "amount": 1599.9,
+                  "currency": "BRL",
+                  "displayAmount": "R$ 1.599,90"
+                },
+                "savingBasis": {
+                  "money": {
+                    "amount": 1999.9,
+                    "currency": "BRL",
+                    "displayAmount": "R$ 1.999,90"
+                  },
+                  "savingBasisType": "LIST_PRICE"
+                }
+              },
+              "availability": {
+                "type": "IN_STOCK"
+              },
+              "condition": {
+                "value": "New"
+              },
+              "isBuyBoxWinner": true,
+              "merchantInfo": {
+                "id": "A1MOCK0032",
+                "name": "Loja Mock 32"
+              }
+            }
+          ]
+        },
+        "customerReviews": {
+          "count": 4410,
+          "starRating": {
+            "value": 4.7
+          }
+        }
+      },
+      {
+        "asin": "B0ZAPM0033",
+        "detailPageURL": "https://www.amazon.com.br/dp/B0ZAPM0033",
+        "images": {
+          "primary": {
+            "large": {
+              "url": "https://m.media-amazon.com/images/I/mockB0ZAPM0033.jpg",
+              "height": 500,
+              "width": 500
+            }
+          }
+        },
+        "itemInfo": {
+          "title": {
+            "displayValue": "Smartphone Motorola Moto G85 5G 256GB"
+          },
+          "externalIds": {
+            "eans": {
+              "displayValues": [
+                "7890000000033"
+              ]
+            }
+          }
+        },
+        "offersV2": {
+          "listings": [
+            {
+              "price": {
+                "money": {
+                  "amount": 1299.0,
+                  "currency": "BRL",
+                  "displayAmount": "R$ 1.299,00"
+                }
+              },
+              "availability": {
+                "type": "IN_STOCK"
+              },
+              "condition": {
+                "value": "New"
+              },
+              "isBuyBoxWinner": true
+            }
+          ]
+        }
+      },
+      {
+        "asin": "B0ZAPM0034",
+        "detailPageURL": "https://www.amazon.com.br/dp/B0ZAPM0034",
+        "images": {
+          "primary": {
+            "large": {
+              "url": "https://m.media-amazon.com/images/I/mockB0ZAPM0034.jpg",
+              "height": 500,
+              "width": 500
+            }
+          }
+        },
+        "itemInfo": {
+          "title": {
+            "displayValue": "iPhone 15 128GB Preto"
+          },
+          "externalIds": {
+            "eans": {
+              "displayValues": [
+                "7890000000034"
+              ]
+            }
+          }
+        },
+        "offersV2": {
+          "listings": [
+            {
+              "price": {
+                "money": {
+                  "amount": 4999.0,
+                  "currency": "BRL",
+                  "displayAmount": "R$ 4.999,00"
+                },
+                "savingBasis": {
+                  "money": {
+                    "amount": 5999.0,
+                    "currency": "BRL",
+                    "displayAmount": "R$ 5.999,00"
+                  },
+                  "savingBasisType": "LIST_PRICE"
+                }
+              },
+              "availability": {
+                "type": "OUT_OF_STOCK"
+              },
+              "condition": {
+                "value": "New"
+              },
+              "isBuyBoxWinner": true,
+              "merchantInfo": {
+                "id": "A1MOCK0034",
+                "name": "Loja Mock 34"
+              }
+            }
+          ]
+        },
+        "customerReviews": {
+          "count": 920,
+          "starRating": {
+            "value": 4.9
+          }
+        }
+      },
+      {
+        "asin": "B0ZAPM0035",
+        "detailPageURL": "https://www.amazon.com.br/dp/B0ZAPM0035",
+        "images": {
+          "primary": {
+            "large": {
+              "url": "https://m.media-amazon.com/images/I/mockB0ZAPM0035.jpg",
+              "height": 500,
+              "width": 500
+            }
+          }
+        },
+        "itemInfo": {
+          "title": {
+            "displayValue": "Capa para Galaxy S24 Silicone Antichoque"
+          },
+          "externalIds": {
+            "eans": {
+              "displayValues": [
+                "7890000000035"
+              ]
+            }
+          }
+        },
+        "offersV2": {
+          "listings": [
+            {
+              "price": {
+                "money": {
+                  "amount": 29.9,
+                  "currency": "BRL",
+                  "displayAmount": "R$ 29,90"
+                },
+                "savingBasis": {
+                  "money": {
+                    "amount": 49.9,
+                    "currency": "BRL",
+                    "displayAmount": "R$ 49,90"
+                  },
+                  "savingBasisType": "LIST_PRICE"
+                }
+              },
+              "availability": {
+                "type": "IN_STOCK"
+              },
+              "condition": {
+                "value": "New"
+              },
+              "isBuyBoxWinner": true,
+              "merchantInfo": {
+                "id": "A1MOCK0035",
+                "name": "Amazon.com.br"
+              }
+            }
+          ]
+        },
+        "customerReviews": {
+          "count": 7600,
+          "starRating": {
+            "value": 4.4
+          }
+        }
+      }
+    ]
+  }
+}

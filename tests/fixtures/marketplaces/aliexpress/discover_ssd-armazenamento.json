@@ -1,0 +1,115 @@
+{
+  "_meta": {
+    "schema_status": "unverified",
+    "source": "https://beta.pkg.go.dev/github.com/bububa/opentaobao@v1.2.1/api/aecreatives",
+    "notes": "Shape de aliexpress.affiliate.hotproduct.query segundo SDK de terceiros. Campo 'available_stock' é hipótese do mock para representar indisponibilidade."
+  },
+  "aliexpress_affiliate_hotproduct_query_response": {
+    "resp_result": {
+      "resp_code": 200,
+      "resp_msg": "Call succeeds",
+      "result": {
+        "current_page_no": 1,
+        "current_record_count": 5,
+        "total_record_count": 5,
+        "products": {
+          "product": [
+            {
+              "product_id": 1005008000021,
+              "product_title": "SSD Kingston NV2 1TB NVMe M.2 2280",
+              "product_detail_url": "https://pt.aliexpress.com/item/1005008000021.html",
+              "product_main_image_url": "https://ae01.alicdn.com/kf/mock1005008000021.jpg",
+              "target_sale_price": "379.90",
+              "target_sale_price_currency": "BRL",
+              "lastest_volume": 21000,
+              "commission_rate": "7.0%",
+              "promotion_link": "https://s.click.aliexpress.com/e/_mock1005008000021",
+              "first_level_category_name": "Computer & Office",
+              "target_original_price": "499.90",
+              "target_original_price_currency": "BRL",
+              "discount": "24%",
+              "evaluate_rate": "98.0%",
+              "shop_id": 1100000021,
+              "shop_url": "https://pt.aliexpress.com/store/1100000021",
+              "promo_code_info": {
+                "promo_code": "BRTECH21",
+                "code_value": "R$ 30"
+              },
+              "available_stock": 121
+            },
+            {
+              "product_id": 1005008000022,
+              "product_title": "SSD Samsung 990 Pro 2TB NVMe M.2 PCIe 4.0",
+              "product_detail_url": "https://pt.aliexpress.com/item/1005008000022.html",
+              "product_main_image_url": "https://ae01.alicdn.com/kf/mock1005008000022.jpg",
+              "target_sale_price": "1299.90",
+              "target_sale_price_currency": "BRL",
+              "lastest_volume": 2300,
+              "commission_rate": "7.0%",
+              "promotion_link": "https://s.click.aliexpress.com/e/_mock1005008000022",
+              "first_level_category_name": "Computer & Office",
+              "target_original_price": "1599.90",
+              "target_original_price_currency": "BRL",
+              "discount": "19%",
+              "evaluate_rate": "98.0%",
+              "shop_id": 1100000022,
+              "shop_url": "https://pt.aliexpress.com/store/1100000022",
+              "available_stock": 122
+            },
+            {
+              "product_id": 1005008000023,
+              "product_title": "SSD WD Blue SN580 1TB NVMe M.2",
+              "product_detail_url": "https://pt.aliexpress.com/item/1005008000023.html",
+              "product_main_image_url": "https://ae01.alicdn.com/kf/mock1005008000023.jpg",
+              "target_sale_price": "429.90",
+              "target_sale_price_currency": "BRL",
+              "lastest_volume": 0,
+              "commission_rate": "7.0%",
+              "promotion_link": "https://s.click.aliexpress.com/e/_mock1005008000023",
+              "first_level_category_name": "Computer & Office",
+              "available_stock": 123
+            },
+            {
+              "product_id": 1005008000024,
+              "product_title": "SSD Crucial P3 Plus 4TB NVMe M.2",
+              "product_detail_url": "https://pt.aliexpress.com/item/1005008000024.html",
+              "product_main_image_url": "https://ae01.alicdn.com/kf/mock1005008000024.jpg",
+              "target_sale_price": "1899.00",
+              "target_sale_price_currency": "BRL",
+              "lastest_volume": 450,
+              "commission_rate": "7.0%",
+              "promotion_link": "https://s.click.aliexpress.com/e/_mock1005008000024",
+              "first_level_category_name": "Computer & Office",
+              "target_original_price": "2299.00",
+              "target_original_price_currency": "BRL",
+              "discount": "17%",
+              "evaluate_rate": "94.0%",
+              "shop_id": 1100000024,
+              "shop_url": "https://pt.aliexpress.com/store/1100000024",
+              "available_stock": 0
+            },
+            {
+              "product_id": 1005008000025,
+              "product_title": "Case Gaveta para SSD M.2 NVMe USB-C 10Gbps",
+              "product_detail_url": "https://pt.aliexpress.com/item/1005008000025.html",
+              "product_main_image_url": "https://ae01.alicdn.com/kf/mock1005008000025.jpg",
+              "target_sale_price": "89.90",
+              "target_sale_price_currency": "BRL",
+              "lastest_volume": 12000,
+              "commission_rate": "7.0%",
+              "promotion_link": "https://s.click.aliexpress.com/e/_mock1005008000025",
+              "first_level_category_name": "Computer & Office",
+              "target_original_price": "129.90",
+              "target_original_price_currency": "BRL",
+              "discount": "31%",
+              "evaluate_rate": "92.0%",
+              "shop_id": 1100000025,
+              "shop_url": "https://pt.aliexpress.com/store/1100000025",
+              "available_stock": 125
+            }
+          ]
+        }
+      }
+    }
+  }
+}

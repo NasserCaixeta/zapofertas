@@ -306,7 +306,7 @@ def test_require_raises_for_undeclared_capability(): ...
 - Fixtures no **formato nativo** de cada API conforme RESEARCH (Shopee: resposta GraphQL `data.productOfferV2.nodes[]` com preços em string; AliExpress: `aliexpress_affiliate_hotproduct_query_response.resp_result.result.products.product[]`; Amazon: shape de `SearchItems` da Creators API; ML: shape de `/items/{id}`). Cada arquivo tem `"_meta": {"schema_status": "unverified", "source": "<url de RESEARCH>"}`. Por marketplace: `discover_<categoria>.json` para ≥3 categorias (placas-de-video, ssd-armazenamento, smartphones) com ≥5 itens cada, incluindo **um item sem `original_price`/`rating`/vendedor**, **um indisponível** e **um acessório** (ex.: "Capa para Galaxy S24" em smartphones).
 - Link mock: `https://mock.zapofertas.invalid/<marketplace>/<external_id>?sub=<sub_ids joined by '-'>`, `generated_by="mock"`.
 
-- [ ] **Step 1: Teste de contrato parametrizado (falha):**
+- [x] **Step 1: Teste de contrato parametrizado (falha):**
 
 ```python
 CONNECTORS = [ShopeeMock(), AliExpressMock(), AmazonMock(), MercadoLivreMock()]
@@ -334,11 +334,11 @@ class TestConnectorContract:
                 c.make_affiliate_link("https://example.com/p/1", SubIds(channel="wa1"))
 ```
 
-- [ ] **Step 2: Testes de parser (falham):** `test_item_without_optional_fields_parses_to_none` (por marketplace), `test_unavailable_item_has_available_false`, `test_fixture_meta_marks_unverified` (todo JSON em `tests/fixtures/marketplaces/**` tem `_meta.schema_status`).
-- [ ] **Step 3:** Rodar → FAIL. **Step 4:** Escrever fixtures e mocks (mock lê fixture por `category.slug`; `discover` respeita `limit`; categoria sem fixture → `[]`). Preencher `MOCK_FACTORIES`.
-- [ ] **Step 5:** Teste extra em `tests/connectors/test_registry.py`: `test_default_registry_local_has_four_mocks` — `build_registry(settings_local)` (factories default) devolve os 4 códigos, todos `data_origin == "mock"`.
-- [ ] **Step 6:** `uv run pytest -v` → PASS.
-- [ ] **Step 7:** Commit `feat: mock providers dos 4 marketplaces e testes de contrato`.
+- [x] **Step 2: Testes de parser (falham):** `test_item_without_optional_fields_parses_to_none` (por marketplace), `test_unavailable_item_has_available_false`, `test_fixture_meta_marks_unverified` (todo JSON em `tests/fixtures/marketplaces/**` tem `_meta.schema_status`).
+- [x] **Step 3:** Rodar → FAIL. **Step 4:** Escrever fixtures e mocks (mock lê fixture por `category.slug`; `discover` respeita `limit`; categoria sem fixture → `[]`). Preencher `MOCK_FACTORIES`.
+- [x] **Step 5:** Teste extra em `tests/connectors/test_registry.py`: `test_default_registry_local_has_four_mocks` — `build_registry(settings_local)` (factories default) devolve os 4 códigos, todos `data_origin == "mock"`.
+- [x] **Step 6:** `uv run pytest -v` → PASS.
+- [x] **Step 7:** Commit `feat: mock providers dos 4 marketplaces e testes de contrato`.
 
 ---
 
@@ -412,3 +412,8 @@ Registrados durante a execução (2026-11-27). Cada item: o que mudou — por qu
 - **Task 6:** `RawListing` recusa `float` em `price`/`list_price`/`rating` (validator `before`) e exige `price > 0`; o contrato garante Decimal desde a borda.
 - **Task 6:** `build_registry` valida que cada factory devolve conector do marketplace e `data_origin` esperados, e tem uma checagem final que levanta `RuntimeError` se houver mock em `production` (defesa em profundidade). `NotImplementedConnector` declara `capabilities = frozenset()`.
 - **Task 6:** `CategorySpec` é importado de `app.catalog.seed` só sob `TYPE_CHECKING` em `base.py`/`registry.py`, para o contrato de conectores não carregar os modelos do banco em runtime.
+- **Task 7:** `parse(payload, *, data_origin="mock")` — parâmetro keyword-only extra para o conector real (fase 7) reaproveitar o mesmo parser marcando `"real"`. Itens malformados (preço inválido, campo obrigatório ausente) são descartados com log `listing_skipped`, sem derrubar o lote.
+- **Task 7:** fixtures carregadas com `json.loads(parse_float=Decimal)` (`load_fixture`) — nenhum `float` chega ao parser. Cada fixture tem `_meta.schema_status = "unverified"`, `source` (URL do RESEARCH) e `notes` apontando os campos que são hipótese do mock: Shopee `priceBeforeDiscount`/`stock`, AliExpress `available_stock`; ML usa o multiget `/items?ids=` embrulhado em `results`. AliExpress `evaluate_rate` (% positivas) é convertido para escala 0–5.
+- **Task 7:** 5–6 itens por categoria (placas-de-video, ssd-armazenamento, smartphones) em cada marketplace, com IDs fictícios determinísticos; `canonical_url`/`image_url` usam os domínios reais dos marketplaces com IDs fictícios (formato nativo); só os links de afiliado mock usam `mock.zapofertas.invalid`. Link mock: `external_id` é resolvido pelo `canonical_url` conhecido, com fallback para o último segmento do path.
+- **Task 7:** o mock sobrescreve `category_hint` com o slug da fixture (`discover_<slug>.json`), garantindo `get_item(x) == discover(...)[i]`.
+- **Task 7:** `.dockerignore` reinclui `tests/fixtures` (`!tests/fixtures`) — os mocks leem as fixtures em runtime; sem isso o registry no container ficaria vazio. Verificado com `docker compose run api` (5 itens por marketplace em smartphones).

@@ -1,0 +1,148 @@
+{
+  "_meta": {
+    "schema_status": "unverified",
+    "source": "https://github.com/gregojoao/shopee-affiliate",
+    "notes": "Shape de productOfferV2 (GraphQL) segundo wrappers de terceiros; preços em string. Campos 'priceBeforeDiscount' e 'stock' são hipóteses do mock (preço original e indisponibilidade)."
+  },
+  "data": {
+    "productOfferV2": {
+      "nodes": [
+        {
+          "itemId": 22000000011,
+          "productName": "Placa de Vídeo RTX 4070 Super 12GB Asus Dual OC",
+          "priceMin": "4299.90",
+          "priceMax": "4299.90",
+          "commissionRate": "0.08",
+          "sales": 1450,
+          "imageUrl": "https://down-br.img.susercontent.com/file/br-mock-22000000011",
+          "productLink": "https://shopee.com.br/product/330000011/22000000011",
+          "offerLink": "https://s.shopee.com.br/mock22000000011",
+          "productCatIds": [
+            100635,
+            100638
+          ],
+          "priceBeforeDiscount": "4999.90",
+          "priceDiscountRate": 14,
+          "ratingStar": "4.8",
+          "shopId": 330000011,
+          "shopName": "Loja Mock 11",
+          "shopType": [
+            1
+          ],
+          "stock": 61
+        },
+        {
+          "itemId": 22000000012,
+          "productName": "Placa de Vídeo RX 7800 XT 16GB Sapphire Pulse",
+          "priceMin": "3499.00",
+          "priceMax": "3499.00",
+          "commissionRate": "0.08",
+          "sales": 640,
+          "imageUrl": "https://down-br.img.susercontent.com/file/br-mock-22000000012",
+          "productLink": "https://shopee.com.br/product/330000012/22000000012",
+          "offerLink": "https://s.shopee.com.br/mock22000000012",
+          "productCatIds": [
+            100635,
+            100636
+          ],
+          "priceBeforeDiscount": "3899.00",
+          "priceDiscountRate": 10,
+          "ratingStar": "4.7",
+          "shopId": 330000012,
+          "shopName": "Loja Mock 12",
+          "shopType": [],
+          "stock": 62
+        },
+        {
+          "itemId": 22000000013,
+          "productName": "Placa de Vídeo RTX 4060 8GB Gigabyte Windforce OC",
+          "priceMin": "1899.90",
+          "priceMax": "1899.90",
+          "commissionRate": "0.08",
+          "sales": 0,
+          "imageUrl": "https://down-br.img.susercontent.com/file/br-mock-22000000013",
+          "productLink": "https://shopee.com.br/product/330000013/22000000013",
+          "offerLink": "https://s.shopee.com.br/mock22000000013",
+          "productCatIds": [
+            100635,
+            100637
+          ],
+          "stock": 63
+        },
+        {
+          "itemId": 22000000014,
+          "productName": "Placa de Vídeo RTX 4080 Super 16GB MSI Ventus 3X",
+          "priceMin": "7499.90",
+          "priceMax": "7499.90",
+          "commissionRate": "0.08",
+          "sales": 98,
+          "imageUrl": "https://down-br.img.susercontent.com/file/br-mock-22000000014",
+          "productLink": "https://shopee.com.br/product/330000014/22000000014",
+          "offerLink": "https://s.shopee.com.br/mock22000000014",
+          "productCatIds": [
+            100635,
+            100638
+          ],
+          "priceBeforeDiscount": "8299.90",
+          "priceDiscountRate": 10,
+          "ratingStar": "4.9",
+          "shopId": 330000014,
+          "shopName": "Loja Mock 14",
+          "shopType": [],
+          "stock": 0
+        },
+        {
+          "itemId": 22000000015,
+          "productName": "Suporte Antiqueda para Placa de Vídeo RGB Ajustável",
+          "priceMin": "49.90",
+          "priceMax": "49.90",
+          "commissionRate": "0.08",
+          "sales": 5400,
+          "imageUrl": "https://down-br.img.susercontent.com/file/br-mock-22000000015",
+          "productLink": "https://shopee.com.br/product/330000015/22000000015",
+          "offerLink": "https://s.shopee.com.br/mock22000000015",
+          "productCatIds": [
+            100635,
+            100636
+          ],
+          "priceBeforeDiscount": "79.90",
+          "priceDiscountRate": 38,
+          "ratingStar": "4.5",
+          "shopId": 330000015,
+          "shopName": "Loja Mock 15",
+          "shopType": [
+            1
+          ],
+          "stock": 65
+        },
+        {
+          "itemId": 22000000016,
+          "productName": "Placa de Vídeo RTX 3060 12GB Galax 1-Click OC",
+          "priceMin": "1599.90",
+          "priceMax": "1599.90",
+          "commissionRate": "0.08",
+          "sales": 8900,
+          "imageUrl": "https://down-br.img.susercontent.com/file/br-mock-22000000016",
+          "productLink": "https://shopee.com.br/product/330000016/22000000016",
+          "offerLink": "https://s.shopee.com.br/mock22000000016",
+          "productCatIds": [
+            100635,
+            100637
+          ],
+          "priceBeforeDiscount": "1899.90",
+          "priceDiscountRate": 16,
+          "ratingStar": "4.8",
+          "shopId": 330000016,
+          "shopName": "Loja Mock 16",
+          "shopType": [],
+          "stock": 66
+        }
+      ],
+      "pageInfo": {
+        "page": 1,
+        "limit": 50,
+        "hasNextPage": false
+      }
+    }
+  }
+}

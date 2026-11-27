@@ -1,0 +1,134 @@
+{
+  "_meta": {
+    "schema_status": "unverified",
+    "source": "https://beta.pkg.go.dev/github.com/bububa/opentaobao@v1.2.1/api/aecreatives",
+    "notes": "Shape de aliexpress.affiliate.hotproduct.query segundo SDK de terceiros. Campo 'available_stock' é hipótese do mock para representar indisponibilidade."
+  },
+  "aliexpress_affiliate_hotproduct_query_response": {
+    "resp_result": {
+      "resp_code": 200,
+      "resp_msg": "Call succeeds",
+      "result": {
+        "current_page_no": 1,
+        "current_record_count": 6,
+        "total_record_count": 6,
+        "products": {
+          "product": [
+            {
+              "product_id": 1005008000011,
+              "product_title": "Placa de Vídeo RTX 4070 Super 12GB Asus Dual OC",
+              "product_detail_url": "https://pt.aliexpress.com/item/1005008000011.html",
+              "product_main_image_url": "https://ae01.alicdn.com/kf/mock1005008000011.jpg",
+              "target_sale_price": "4299.90",
+              "target_sale_price_currency": "BRL",
+              "lastest_volume": 1450,
+              "commission_rate": "7.0%",
+              "promotion_link": "https://s.click.aliexpress.com/e/_mock1005008000011",
+              "first_level_category_name": "Computer & Office",
+              "target_original_price": "4999.90",
+              "target_original_price_currency": "BRL",
+              "discount": "14%",
+              "evaluate_rate": "96.0%",
+              "shop_id": 1100000011,
+              "shop_url": "https://pt.aliexpress.com/store/1100000011",
+              "promo_code_info": {
+                "promo_code": "BRTECH11",
+                "code_value": "R$ 30"
+              },
+              "available_stock": 111
+            },
+            {
+              "product_id": 1005008000012,
+              "product_title": "Placa de Vídeo RX 7800 XT 16GB Sapphire Pulse",
+              "product_detail_url": "https://pt.aliexpress.com/item/1005008000012.html",
+              "product_main_image_url": "https://ae01.alicdn.com/kf/mock1005008000012.jpg",
+              "target_sale_price": "3499.00",
+              "target_sale_price_currency": "BRL",
+              "lastest_volume": 640,
+              "commission_rate": "7.0%",
+              "promotion_link": "https://s.click.aliexpress.com/e/_mock1005008000012",
+              "first_level_category_name": "Computer & Office",
+              "target_original_price": "3899.00",
+              "target_original_price_currency": "BRL",
+              "discount": "10%",
+              "evaluate_rate": "94.0%",
+              "shop_id": 1100000012,
+              "shop_url": "https://pt.aliexpress.com/store/1100000012",
+              "available_stock": 112
+            },
+            {
+              "product_id": 1005008000013,
+              "product_title": "Placa de Vídeo RTX 4060 8GB Gigabyte Windforce OC",
+              "product_detail_url": "https://pt.aliexpress.com/item/1005008000013.html",
+              "product_main_image_url": "https://ae01.alicdn.com/kf/mock1005008000013.jpg",
+              "target_sale_price": "1899.90",
+              "target_sale_price_currency": "BRL",
+              "lastest_volume": 0,
+              "commission_rate": "7.0%",
+              "promotion_link": "https://s.click.aliexpress.com/e/_mock1005008000013",
+              "first_level_category_name": "Computer & Office",
+              "available_stock": 113
+            },
+            {
+              "product_id": 1005008000014,
+              "product_title": "Placa de Vídeo RTX 4080 Super 16GB MSI Ventus 3X",
+              "product_detail_url": "https://pt.aliexpress.com/item/1005008000014.html",
+              "product_main_image_url": "https://ae01.alicdn.com/kf/mock1005008000014.jpg",
+              "target_sale_price": "7499.90",
+              "target_sale_price_currency": "BRL",
+              "lastest_volume": 98,
+              "commission_rate": "7.0%",
+              "promotion_link": "https://s.click.aliexpress.com/e/_mock1005008000014",
+              "first_level_category_name": "Computer & Office",
+              "target_original_price": "8299.90",
+              "target_original_price_currency": "BRL",
+              "discount": "10%",
+              "evaluate_rate": "98.0%",
+              "shop_id": 1100000014,
+              "shop_url": "https://pt.aliexpress.com/store/1100000014",
+              "available_stock": 0
+            },
+            {
+              "product_id": 1005008000015,
+              "product_title": "Suporte Antiqueda para Placa de Vídeo RGB Ajustável",
+              "product_detail_url": "https://pt.aliexpress.com/item/1005008000015.html",
+              "product_main_image_url": "https://ae01.alicdn.com/kf/mock1005008000015.jpg",
+              "target_sale_price": "49.90",
+              "target_sale_price_currency": "BRL",
+              "lastest_volume": 5400,
+              "commission_rate": "7.0%",
+              "promotion_link": "https://s.click.aliexpress.com/e/_mock1005008000015",
+              "first_level_category_name": "Computer & Office",
+              "target_original_price": "79.90",
+              "target_original_price_currency": "BRL",
+              "discount": "38%",
+              "evaluate_rate": "90.0%",
+              "shop_id": 1100000015,
+              "shop_url": "https://pt.aliexpress.com/store/1100000015",
+              "available_stock": 115
+            },
+            {
+              "product_id": 1005008000016,
+              "product_title": "Placa de Vídeo RTX 3060 12GB Galax 1-Click OC",
+              "product_detail_url": "https://pt.aliexpress.com/item/1005008000016.html",
+              "product_main_image_url": "https://ae01.alicdn.com/kf/mock1005008000016.jpg",
+              "target_sale_price": "1599.90",
+              "target_sale_price_currency": "BRL",
+              "lastest_volume": 8900,
+              "commission_rate": "7.0%",
+              "promotion_link": "https://s.click.aliexpress.com/e/_mock1005008000016",
+              "first_level_category_name": "Computer & Office",
+              "target_original_price": "1899.90",
+              "target_original_price_currency": "BRL",
+              "discount": "16%",
+              "evaluate_rate": "96.0%",
+              "shop_id": 1100000016,
+              "shop_url": "https://pt.aliexpress.com/store/1100000016",
+              "available_stock": 116
+            }
+          ]
+        }
+      }
+    }
+  }
+}
