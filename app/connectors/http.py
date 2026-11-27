@@ -192,6 +192,15 @@ class ResilientClient:
                 error=type(exc).__name__,
             )
             raise _RetryableFailure(type(exc).__name__, None, None) from exc
+        except httpx.HTTPError as exc:
+            # TooManyRedirects, DecodingError etc.: problema de protocolo/payload, não de
+            # disponibilidade — não retenta e não conta para o breaker.
+            raise UpstreamError(
+                self.marketplace,
+                operation,
+                retryable=False,
+                message=f"{type(exc).__name__}: {exc}",
+            ) from exc
 
         status = response.status_code
         if status == 429 or status >= 500:

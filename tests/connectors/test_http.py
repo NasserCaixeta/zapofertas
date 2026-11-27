@@ -204,3 +204,19 @@ def test_rate_limit_bucket_is_shared_per_marketplace(redis, clock, errors, respx
     with pytest.raises(RateLimited):
         b.request("GET", "/x", operation="t")
     other.request("GET", "/x", operation="t")
+
+
+@pytest.mark.parametrize(
+    "exc", [httpx.TooManyRedirects("loop"), httpx.DecodingError("bad gzip")], ids=type
+)
+def test_other_httpx_errors_become_non_retryable_upstream_error(
+    redis, clock, errors, respx_mock, exc
+):
+    c = make_client(redis, clock, errors)
+    route = respx_mock.get("https://api.test/x").mock(side_effect=exc)
+    with pytest.raises(UpstreamError) as info:
+        c.request("GET", "/x", operation="t")
+    assert info.value.retryable is False and info.value.http_status is None
+    assert route.call_count == 1
+    assert len(errors) == 1 and errors[0] is info.value
+    assert not redis.exists("cb:shopee:fails")
