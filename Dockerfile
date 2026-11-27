@@ -19,7 +19,8 @@ ENV PYTHONUNBUFFERED=1 \
     PATH="/app/.venv/bin:$PATH"
 RUN groupadd --system app && useradd --system --gid app --home-dir /app --no-create-home app
 WORKDIR /app
-COPY --from=builder --chown=app:app /app /app
+# Código e venv pertencem a root; o usuário `app` só lê e executa.
+COPY --from=builder /app /app
 USER app
 EXPOSE 8000
 CMD ["uvicorn", "app.api.main:app", "--host", "0.0.0.0", "--port", "8000"]

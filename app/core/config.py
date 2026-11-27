@@ -3,13 +3,14 @@
 from functools import lru_cache
 from typing import Literal, Self
 
-from pydantic import PostgresDsn, RedisDsn, SecretStr, model_validator
+from pydantic import PostgresDsn, RedisDsn, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 MarketplaceCode = Literal["shopee", "aliexpress", "amazon", "mercadolivre"]
 MARKETPLACE_CODES: tuple[MarketplaceCode, ...] = ("shopee", "aliexpress", "amazon", "mercadolivre")
 
 AppEnv = Literal["local", "test", "staging", "production"]
+LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
 
 # Campos obrigatórios quando o conector real do marketplace está habilitado.
 _REQUIRED_WHEN_ENABLED: dict[str, tuple[str, ...]] = {
@@ -27,7 +28,7 @@ class Settings(BaseSettings):
     dry_run: bool = True
     database_url: PostgresDsn
     redis_url: RedisDsn
-    log_level: str = "INFO"
+    log_level: LogLevel = "INFO"
     mock_connectors: bool = True
     kill_switch: bool = False
 
@@ -42,6 +43,11 @@ class Settings(BaseSettings):
 
     amazon_enabled: bool = False
     mercadolivre_enabled: bool = False
+
+    @field_validator("log_level", mode="before")
+    @classmethod
+    def _upper_log_level(cls, value: object) -> object:
+        return value.strip().upper() if isinstance(value, str) else value
 
     @model_validator(mode="after")
     def _check_marketplaces(self) -> Self:

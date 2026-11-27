@@ -220,3 +220,14 @@ def test_other_httpx_errors_become_non_retryable_upstream_error(
     assert route.call_count == 1
     assert len(errors) == 1 and errors[0] is info.value
     assert not redis.exists("cb:shopee:fails")
+
+
+def test_breaker_counter_always_gets_ttl(redis, clock, errors, respx_mock):
+    """INCR+EXPIRE atômicos: mesmo um contador órfão sem TTL ganha TTL na próxima falha."""
+    redis.set("cb:shopee:fails", 1)  # simula INCR sem EXPIRE (crash entre os dois)
+    c = make_client(redis, clock, errors, max_attempts=1, breaker_threshold=10)
+    respx_mock.get("https://api.test/x").mock(return_value=httpx.Response(500))
+    with pytest.raises(UpstreamError):
+        c.request("GET", "/x", operation="t")
+    assert int(redis.get("cb:shopee:fails")) == 2
+    assert 0 < redis.ttl("cb:shopee:fails") <= 300

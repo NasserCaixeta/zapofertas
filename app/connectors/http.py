@@ -244,9 +244,11 @@ class ResilientClient:
             self._sleep(wait)
 
     def _record_failure(self) -> None:
-        fails = self.redis.incr(self._fails_key)
-        if fails == 1:
-            self.redis.expire(self._fails_key, self.breaker_cooldown_s)
+        # INCR + EXPIRE (NX) atômicos: o contador nunca fica sem TTL.
+        pipe = self.redis.pipeline(transaction=True)
+        pipe.incr(self._fails_key)
+        pipe.expire(self._fails_key, self.breaker_cooldown_s, nx=True)
+        fails, _ = pipe.execute()
         if fails >= self.breaker_threshold:
             self.redis.set(self._open_key, 1, ex=self.breaker_cooldown_s)
             self.redis.delete(self._fails_key)

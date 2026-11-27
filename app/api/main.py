@@ -1,5 +1,6 @@
 """API interna: health check (e, nas próximas fases, admin e webhooks)."""
 
+import re
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 
@@ -13,6 +14,8 @@ from app.core.config import get_settings
 from app.core.logging import bind_correlation_id, configure_logging
 
 CORRELATION_HEADER = "X-Correlation-ID"
+# Aceita só ids curtos e seguros para logs/headers; qualquer outro valor é substituído.
+_VALID_CORRELATION_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
 log = structlog.get_logger(__name__)
 
@@ -40,7 +43,9 @@ app = FastAPI(title="ZapOfertas", lifespan=lifespan, docs_url=None, redoc_url=No
 async def correlation_middleware(
     request: Request, call_next: Callable[[Request], Awaitable[Response]]
 ) -> Response:
-    cid = bind_correlation_id(request.headers.get(CORRELATION_HEADER) or None)
+    incoming = request.headers.get(CORRELATION_HEADER)
+    valid = incoming if incoming and _VALID_CORRELATION_ID.match(incoming) else None
+    cid = bind_correlation_id(valid)
     try:
         response = await call_next(request)
     except Exception:

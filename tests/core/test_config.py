@@ -50,3 +50,14 @@ def test_invalid_app_env_rejected(base_env, monkeypatch):
     monkeypatch.setenv("APP_ENV", "dev")
     with pytest.raises(ValidationError):
         Settings()
+
+
+def test_log_level_is_validated(base_env, monkeypatch):
+    monkeypatch.setenv("LOG_LEVEL", "verbose")
+    with pytest.raises(ValidationError, match="log_level"):
+        Settings()
+
+
+def test_log_level_is_case_insensitive(base_env, monkeypatch):
+    monkeypatch.setenv("LOG_LEVEL", "debug")
+    assert Settings().log_level == "DEBUG"
