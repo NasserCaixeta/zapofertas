@@ -142,7 +142,7 @@ def test_log_line_is_json_with_correlation_id(capsys):
   - `IntegrationError(id, marketplace_id, collection_run_id NULL, occurred_at, operation, error_type, message, http_status NULL, retryable, context JSONB)`.
 - Fixture `db_session` (em `tests/db/conftest.py`): usa `TEST_DATABASE_URL`, roda `alembic upgrade head` uma vez por sessão, cada teste dentro de transação com rollback (`join_transaction_mode="create_savepoint"`). Se `TEST_DATABASE_URL` ausente → `pytest.skip` com mensagem `"suba o postgres: docker compose up -d postgres"`.
 
-- [ ] **Step 1: Testes que falham:**
+- [x] **Step 1: Testes que falham:**
 
 ```python
 def test_listing_unique_per_marketplace(db_session, shopee, aliexpress):
@@ -161,10 +161,10 @@ def test_snapshot_money_roundtrips_as_decimal(db_session, listing):
 def test_alembic_downgrade_base_and_upgrade_again(alembic_runner): ...  # downgrade base → upgrade head sem erro
 ```
 
-- [ ] **Step 2:** `docker compose up -d postgres`; `uv run pytest tests/db -v` → FAIL.
-- [ ] **Step 3:** Implementar modelos; `alembic init migrations`, `env.py` lê `get_settings().database_url` e `target_metadata = Base.metadata`; gerar `0001_core` com `--autogenerate` e **revisar à mão** (enums, índice DESC).
-- [ ] **Step 4:** `uv run pytest -v` → PASS.
-- [ ] **Step 5:** Commit `feat: schema núcleo de catálogo, preços e coletas`.
+- [x] **Step 2:** `docker compose up -d postgres`; `uv run pytest tests/db -v` → FAIL.
+- [x] **Step 3:** Implementar modelos; `alembic init migrations`, `env.py` lê `get_settings().database_url` e `target_metadata = Base.metadata`; gerar `0001_core` com `--autogenerate` e **revisar à mão** (enums, índice DESC).
+- [x] **Step 4:** `uv run pytest -v` → PASS.
+- [x] **Step 5:** Commit `feat: schema núcleo de catálogo, preços e coletas`.
 
 ---
 
@@ -396,3 +396,8 @@ Registrados durante a execução (2026-11-27). Cada item: o que mudou — por qu
 - **Task 2:** o "exception handler global" é implementado dentro do middleware de correlation id (try/except em volta de `call_next`), porque um handler registrado em `ServerErrorMiddleware` roda fora do contexto do middleware e não teria o `correlation_id` nem devolveria o header.
 - **Task 2:** dependência `celery[redis]` em vez de `celery` — o transporte Redis do kombu importa `packaging`, que só vem com o extra; sem ele worker/beat caíam no container (o venv de dev mascarava, pois o pytest traz `packaging`).
 - **Task 2:** Dockerfile usa `python:3.12-slim-bookworm` + binário `uv` copiado de `ghcr.io/astral-sh/uv:0.12.6` (a tag combinada `uv:0.12.6-python3.12-bookworm-slim` não existe). Postgres e Redis expostos só em `127.0.0.1` (necessário para testes de banco a partir do host); api/worker/beat sobrescrevem `DATABASE_URL`/`REDIS_URL` para os hosts do compose.
+- **Task 3:** novo módulo `app/models.py` que importa todos os modelos, usado por `migrations/env.py` para montar `target_metadata` (evita depender da ordem de import).
+- **Task 3:** `env.py` usa `sqlalchemy.url` do `Config` quando definido (testes apontam para `TEST_DATABASE_URL`) e cai em `get_settings().database_url` caso contrário; `fileConfig` é pulado quando o chamador seta `config.attributes["configure_logger"] = False`, para não sobrescrever o logging structlog nos testes.
+- **Task 3:** a fixture de sessão recria o schema `public` (DROP/CREATE) antes do `upgrade head`, e por isso exige que o nome do banco de `TEST_DATABASE_URL` termine em `_test` (guarda contra apagar o banco de dev). Fixture `alembic_runner` expõe `upgrade`/`downgrade` e sempre volta a `head` no teardown.
+- **Task 3:** `0001_core` gerada por autogenerate e revisada: enums Postgres declarados uma vez com `postgresql.ENUM(create_type=False)`, criados explicitamente no upgrade e dropados no downgrade; índice `(listing_id, observed_at DESC)` confirmado. `alembic check` após `upgrade head` não detecta diferenças.
+- **Task 3:** `utcnow()` (usado pelos testes do plano) vive em `app/core/models_base.py`. Testes extras: enum rejeita `data_origin` inválido; `CollectionRun`/`IntegrationError` com defaults; índice DESC presente.
