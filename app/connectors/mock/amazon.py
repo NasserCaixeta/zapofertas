@@ -9,6 +9,7 @@ from app.connectors.mock.base import (
     build_listings,
     dig,
     positive_or_none,
+    rating_or_none,
     to_int,
     to_str,
 )
@@ -44,7 +45,7 @@ def _fields(it: dict[str, Any]) -> dict[str, Any] | None:
         "seller_is_official": (
             merchant_name.lower().startswith("amazon") if merchant_name else None
         ),
-        "rating": positive_or_none(dig(it, "customerReviews", "starRating", "value")),
+        "rating": rating_or_none(dig(it, "customerReviews", "starRating", "value")),
         "rating_count": to_int(dig(it, "customerReviews", "count")),
         "sold_count": None,
         "coupon_code": None,

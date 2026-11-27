@@ -148,3 +148,21 @@ def test_load_fixture_never_produces_floats():
             yield node
 
     assert not any(isinstance(v, float) for v in walk(payload))
+
+
+def test_shopee_parser_three_decimal_price_and_rating():
+    payload = load_fixture(shopee.FIXTURE_DIR / "discover_smartphones.json")
+    node = payload["data"]["productOfferV2"]["nodes"][0]
+    node["priceMin"] = "1299.900"
+    node["ratingStar"] = "4.875"
+    item = next(i for i in shopee.parse(payload) if i.external_id == str(node["itemId"]))
+    assert item.price == Decimal("1299.90")
+    assert item.rating == Decimal("4.88")
+
+
+def test_aliexpress_parser_three_decimal_price():
+    payload = load_fixture(aliexpress.FIXTURE_DIR / "discover_smartphones.json")
+    product = payload[AE_RESP]["resp_result"]["result"]["products"]["product"][0]
+    product["target_sale_price"] = "0.299"
+    item = next(i for i in aliexpress.parse(payload) if i.external_id == str(product["product_id"]))
+    assert item.price == Decimal("0.30")

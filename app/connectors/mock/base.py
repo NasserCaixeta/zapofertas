@@ -2,6 +2,7 @@
 
 import json
 from collections.abc import Callable, Iterable
+from decimal import Decimal
 from functools import cached_property
 from pathlib import Path
 from typing import Any, ClassVar, Literal
@@ -20,7 +21,7 @@ from app.connectors.base import (
     UnsupportedCapability,
     require,
 )
-from app.connectors.money import parse_money
+from app.connectors.money import parse_money, parse_rating
 from app.core.config import MarketplaceCode
 
 FIXTURES_ROOT = Path(__file__).resolve().parents[3] / "tests" / "fixtures" / "marketplaces"
@@ -33,8 +34,6 @@ Parser = Callable[..., list[RawListing]]
 
 def load_fixture(path: Path) -> dict[str, Any]:
     """Carrega JSON com números decimais como `Decimal` (nunca `float`)."""
-    from decimal import Decimal
-
     return json.loads(Path(path).read_text(encoding="utf-8"), parse_float=Decimal)
 
 
@@ -93,8 +92,15 @@ def build_listings(
 
 
 def positive_or_none(value: Any, *, unit: Literal["unit", "cents", "micros"] = "unit"):
-    amount = parse_money(value, unit=unit)
+    """Preço > 0 ou `None`. As APIs alvo usam formato US (`.` decimal)."""
+    amount = parse_money(value, unit=unit, decimal_sep=".")
     return amount if amount is not None and amount > 0 else None
+
+
+def rating_or_none(value: Any, *, scale_max: Decimal = Decimal("5")) -> Decimal | None:
+    """Avaliação em 0..scale_max; 0 é tratado como "sem avaliação" (`None`)."""
+    rating = parse_rating(value, scale_max=scale_max)
+    return rating if rating else None
 
 
 class MockConnector:

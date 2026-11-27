@@ -422,3 +422,9 @@ Registrados durante a execução (2026-11-27). Cada item: o que mudou — por qu
 - **Task 8:** `Retry-After` (segundos) substitui a espera exponencial daquela tentativa, limitado a 60 s; formato HTTP-date é ignorado. Falha do hook `on_error` é logada e não mascara o erro original.
 - **Task 8:** `fakeredis[lua]` (traz `lupa`) como dependência de dev — o token bucket é um script Lua. Script também verificado manualmente contra o Redis 7 do compose.
 - **Task 8:** Step 6 do plano pede só `pytest` + `ruff check`; também rodei `ruff format --check` (restrição global).
+
+### Correções pós-revisão
+
+Achados da revisão final independente, corrigidos com TDD (teste reproduzindo o bug visto falhando antes da correção).
+
+- **parse_money (erros de 1000x):** substitui a regra da Task 6 sobre `"1.299"`. Novo parâmetro keyword-only `decimal_sep: Literal[".", ","] | None = None`. Com `decimal_sep`, o outro caractere é sempre milhar (blocos de 3 validados; inválido → `None`). Sem ele: um único tipo de separador, ocorrendo uma vez e seguido de exatamente 3 dígitos, é ambíguo → `None` (`"1.299"`, `"0.299"`, `"12.345"`, `"1,299"`, `"1299.900"`); várias ocorrências → milhar validado. Teto `9999999999.99` (NUMERIC(12,2)). Todos os parsers mock passam `decimal_sep="."` (via `positive_or_none`). Novo `parse_rating(value, *, scale_max=5)` (0..scale_max, 2 casas) usado para ratings da Shopee/Amazon e para o `evaluate_rate` do AliExpress (0..100 → /20); rating 0 continua virando `None` nos parsers.

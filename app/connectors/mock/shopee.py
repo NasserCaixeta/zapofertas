@@ -9,6 +9,7 @@ from app.connectors.mock.base import (
     build_listings,
     dig,
     positive_or_none,
+    rating_or_none,
     to_int,
     to_str,
 )
@@ -38,7 +39,7 @@ def _fields(node: dict[str, Any]) -> dict[str, Any] | None:
         "seller_is_official": (
             bool(OFFICIAL_SHOP_TYPES & set(shop_type)) if isinstance(shop_type, list) else None
         ),
-        "rating": positive_or_none(node.get("ratingStar")),
+        "rating": rating_or_none(node.get("ratingStar")),
         "rating_count": None,
         "sold_count": to_int(node.get("sales")),
         "coupon_code": None,

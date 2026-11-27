@@ -13,7 +13,7 @@ from app.connectors.mock.base import (
     to_int,
     to_str,
 )
-from app.connectors.money import parse_money
+from app.connectors.money import parse_rating
 
 FIXTURE_DIR = FIXTURES_ROOT / "aliexpress"
 RESPONSE_KEY = "aliexpress_affiliate_hotproduct_query_response"
@@ -24,10 +24,10 @@ def _rating_from_evaluate_rate(value: Any) -> Decimal | None:
     text = to_str(value)
     if text is None:
         return None
-    pct = parse_money(text.rstrip("%"))
-    if pct is None or pct <= 0 or pct > 100:
+    pct = parse_rating(text.rstrip("%"), scale_max=Decimal("100"))
+    if not pct:
         return None
-    return (pct / 20).quantize(Decimal("0.01"))
+    return parse_rating(pct / 20)
 
 
 def _fields(p: dict[str, Any]) -> dict[str, Any] | None:
