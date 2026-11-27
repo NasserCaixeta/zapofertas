@@ -187,7 +187,7 @@ def test_alembic_downgrade_base_and_upgrade_again(alembic_runner): ...  # downgr
   - `RetentionPolicy(marketplace_id PK, raw_payload_days INT, snapshot_days INT)`.
   - **Trigger** `publication_guard` (BEFORE INSERT OR UPDATE em `publication`): `RAISE EXCEPTION 'mock deal cannot be published to real channel'` se `deal.data_origin='mock'` e `channel.type <> 'dry_run'`; e `RAISE EXCEPTION 'channel not authorized'` se `channel.authorized = false` e `channel.type <> 'dry_run'`.
 
-- [ ] **Step 1: Testes que falham:**
+- [x] **Step 1: Testes que falham:**
 
 ```python
 def test_mock_deal_to_whatsapp_channel_is_rejected_by_db(db_session, mock_deal, wa_channel_authorized):
@@ -202,10 +202,10 @@ def test_unauthorized_channel_is_rejected_by_db(db_session, real_deal, wa_channe
 def test_idempotency_key_unique(db_session, mock_deal, dry_run_channel): ...  # 2ª com mesma key → IntegrityError
 ```
 
-- [ ] **Step 2:** Rodar → FAIL.
-- [ ] **Step 3:** Implementar modelos; migration `0002` com autogenerate + trigger em `op.execute` (função plpgsql) e `DROP` correspondente no downgrade.
-- [ ] **Step 4:** `uv run pytest -v` → PASS (inclui o teste de downgrade/upgrade da Task 3).
-- [ ] **Step 5:** Commit `feat: schema de deals, afiliados e publicação com guarda mock/real`.
+- [x] **Step 2:** Rodar → FAIL.
+- [x] **Step 3:** Implementar modelos; migration `0002` com autogenerate + trigger em `op.execute` (função plpgsql) e `DROP` correspondente no downgrade.
+- [x] **Step 4:** `uv run pytest -v` → PASS (inclui o teste de downgrade/upgrade da Task 3).
+- [x] **Step 5:** Commit `feat: schema de deals, afiliados e publicação com guarda mock/real`.
 
 ---
 
@@ -401,3 +401,6 @@ Registrados durante a execução (2026-11-27). Cada item: o que mudou — por qu
 - **Task 3:** a fixture de sessão recria o schema `public` (DROP/CREATE) antes do `upgrade head`, e por isso exige que o nome do banco de `TEST_DATABASE_URL` termine em `_test` (guarda contra apagar o banco de dev). Fixture `alembic_runner` expõe `upgrade`/`downgrade` e sempre volta a `head` no teardown.
 - **Task 3:** `0001_core` gerada por autogenerate e revisada: enums Postgres declarados uma vez com `postgresql.ENUM(create_type=False)`, criados explicitamente no upgrade e dropados no downgrade; índice `(listing_id, observed_at DESC)` confirmado. `alembic check` após `upgrade head` não detecta diferenças.
 - **Task 3:** `utcnow()` (usado pelos testes do plano) vive em `app/core/models_base.py`. Testes extras: enum rejeita `data_origin` inválido; `CollectionRun`/`IntegrationError` com defaults; índice DESC presente.
+- **Task 4:** `WatchlistItem` foi para `app/discovery/models.py` e `RetentionPolicy` para `app/pricing/models.py` (o plano não indicava o módulo; nenhum dos três pacotes da Task 4 é dono natural deles). Tabelas continuam na migration `0002`.
+- **Task 4:** trigger `publication_guard` refinado no UPDATE: checa sempre no INSERT; no UPDATE só quando muda `deal_id`/`channel_id` ou quando o status passa para `sending`/`sent`. Motivo: com checagem incondicional, desautorizar um canal impediria até gravar `failed` nas publicações já existentes (worker travado). Envio continua bloqueado. Erros usam `ERRCODE = check_violation`. Testes extras cobrem os dois casos de UPDATE.
+- **Task 4:** `ruff` configurado com `known-first-party = ["app", "tests"]` (sem isso, imports de módulos ainda inexistentes eram classificados como terceiros durante o RED).

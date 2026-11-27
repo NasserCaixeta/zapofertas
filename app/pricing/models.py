@@ -10,7 +10,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.core.models_base import Base, data_origin_enum, snapshot_source_enum
 
 if TYPE_CHECKING:
-    from app.catalog.models import Listing
+    from app.catalog.models import Listing, Marketplace
     from app.discovery.models import CollectionRun
 
 
@@ -44,3 +44,15 @@ class PriceSnapshot(Base):
 
     listing: Mapped["Listing"] = relationship()
     collection_run: Mapped["CollectionRun | None"] = relationship()
+
+
+class RetentionPolicy(Base):
+    """Dias de retenção por marketplace: payload bruto (`raw`) e snapshots."""
+
+    __tablename__ = "retention_policy"
+
+    marketplace_id: Mapped[int] = mapped_column(ForeignKey("marketplace.id"), primary_key=True)
+    raw_payload_days: Mapped[int]
+    snapshot_days: Mapped[int]
+
+    marketplace: Mapped["Marketplace"] = relationship()

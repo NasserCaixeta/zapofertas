@@ -33,6 +33,14 @@ identifier_type_enum = Enum(
 )
 snapshot_source_enum = Enum("api", "manual", "mock", name="snapshot_source")
 run_status_enum = Enum("running", "succeeded", "failed", "partial", name="run_status")
+deal_status_enum = Enum(
+    "candidate", "rejected", "review", "approved", "published", "expired", name="deal_status"
+)
+channel_type_enum = Enum("whatsapp_group", "telegram_channel", "dry_run", name="channel_type")
+publication_status_enum = Enum(
+    "pending", "sending", "sent", "failed_retryable", "failed", "unknown", name="publication_status"
+)
+link_origin_enum = Enum("api", "manual", "mock", name="link_origin")
 
 # Dinheiro: sempre NUMERIC(12,2) ↔ Decimal. Nunca float.
 Money = Numeric(12, 2, asdecimal=True)

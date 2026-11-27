@@ -9,7 +9,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.core.models_base import Base, data_origin_enum, run_status_enum
 
 if TYPE_CHECKING:
-    from app.catalog.models import Marketplace
+    from app.catalog.models import Listing, Marketplace
 
 
 class CollectionRun(Base):
@@ -49,3 +49,19 @@ class IntegrationError(Base):
 
     marketplace: Mapped["Marketplace"] = relationship()
     collection_run: Mapped[CollectionRun | None] = relationship()
+
+
+class WatchlistItem(Base):
+    """Anúncio acompanhado periodicamente (gera histórico para o Deal Score)."""
+
+    __tablename__ = "watchlist_item"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    listing_id: Mapped[int] = mapped_column(
+        ForeignKey("listing.id", ondelete="CASCADE"), unique=True
+    )
+    interval_minutes: Mapped[int] = mapped_column(default=120, server_default=text("120"))
+    active: Mapped[bool] = mapped_column(default=True, server_default=text("true"))
+    added_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+    listing: Mapped["Listing"] = relationship()
