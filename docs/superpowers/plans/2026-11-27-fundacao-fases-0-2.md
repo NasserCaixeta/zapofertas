@@ -358,7 +358,7 @@ class TestConnectorContract:
   - Hook `on_error: Callable[[ConnectorError], None] | None` para a camada de discovery gravar `IntegrationError` (usado na fase 3).
   - **Sem proteção SSRF aqui**: base_url é fixa por conector; SSRF entra no módulo de download de imagem (fase 6).
 
-- [ ] **Step 1: Testes que falham** (respx + fakeredis, `wait` substituído por `wait_none` via parâmetro/monkeypatch):
+- [x] **Step 1: Testes que falham** (respx + fakeredis, `wait` substituído por `wait_none` via parâmetro/monkeypatch):
 
 ```python
 def test_retries_5xx_then_succeeds(client, respx_mock):
@@ -372,9 +372,9 @@ def test_breaker_is_per_marketplace(redis): ...  # breaker aberto em shopee não
 def test_on_error_hook_called(client, respx_mock): ...
 ```
 
-- [ ] **Step 2:** FAIL. **Step 3:** Implementar. **Step 4:** PASS.
-- [ ] **Step 5:** Atualizar `README.md` (o que é, como rodar: `cp .env.example .env`, `docker compose up -d`, `uv run python -m app.catalog.seed`, `uv run pytest`) e criar `docs/SETUP.md` com as variáveis e o fluxo de testes com Postgres.
-- [ ] **Step 6:** `uv run pytest -v && uv run ruff check .` → PASS. Commit `feat: cliente HTTP resiliente por marketplace; docs de setup`.
+- [x] **Step 2:** FAIL. **Step 3:** Implementar. **Step 4:** PASS.
+- [x] **Step 5:** Atualizar `README.md` (o que é, como rodar: `cp .env.example .env`, `docker compose up -d`, `uv run python -m app.catalog.seed`, `uv run pytest`) e criar `docs/SETUP.md` com as variáveis e o fluxo de testes com Postgres.
+- [x] **Step 6:** `uv run pytest -v && uv run ruff check .` → PASS. Commit `feat: cliente HTTP resiliente por marketplace; docs de setup`.
 
 ---
 
@@ -417,3 +417,8 @@ Registrados durante a execução (2026-11-27). Cada item: o que mudou — por qu
 - **Task 7:** 5–6 itens por categoria (placas-de-video, ssd-armazenamento, smartphones) em cada marketplace, com IDs fictícios determinísticos; `canonical_url`/`image_url` usam os domínios reais dos marketplaces com IDs fictícios (formato nativo); só os links de afiliado mock usam `mock.zapofertas.invalid`. Link mock: `external_id` é resolvido pelo `canonical_url` conhecido, com fallback para o último segmento do path.
 - **Task 7:** o mock sobrescreve `category_hint` com o slug da fixture (`discover_<slug>.json`), garantindo `get_item(x) == discover(...)[i]`.
 - **Task 7:** `.dockerignore` reinclui `tests/fixtures` (`!tests/fixtures`) — os mocks leem as fixtures em runtime; sem isso o registry no container ficaria vazio. Verificado com `docker compose run api` (5 itens por marketplace em smartphones).
+- **Task 8:** `ResilientClient.__init__` ganhou parâmetros keyword-only para teste e composição: `on_error` (o hook do plano), `wait` (estratégia tenacity; testes usam `wait_none()`), `sleep` e `clock` (relógio falso nos testes de retry/rate limit, sem dormir de verdade) e `transport` (httpx).
+- **Task 8:** o breaker conta **cada tentativa** que falha de forma retentável (429/5xx/timeout/transporte), e o estado aberto é checado antes de cada tentativa — se abrir no meio do retry, a chamada termina com `CircuitOpen` sem novas requisições. 4xx (≠ 429) não conta para o breaker. Contador em janela fixa (TTL definido no primeiro incremento).
+- **Task 8:** `Retry-After` (segundos) substitui a espera exponencial daquela tentativa, limitado a 60 s; formato HTTP-date é ignorado. Falha do hook `on_error` é logada e não mascara o erro original.
+- **Task 8:** `fakeredis[lua]` (traz `lupa`) como dependência de dev — o token bucket é um script Lua. Script também verificado manualmente contra o Redis 7 do compose.
+- **Task 8:** Step 6 do plano pede só `pytest` + `ruff check`; também rodei `ruff format --check` (restrição global).
