@@ -1,8 +1,10 @@
 """Descoberta síncrona local, sem Celery (prova o pipeline com os mocks).
 
 Uso: `uv run python -m app.discovery.run --once [--marketplace CODE] [--category SLUG]
-[--limit N]`. A execução periódica é responsabilidade do Celery Beat; este comando não
-usa lock (não rode em paralelo com o worker apontando para o mesmo banco).
+[--limit N]`. Exit 0 se todos os runs terminaram `succeeded`/`skipped`; 1 se algum
+ficou `partial` ou `failed`; 2 em erro de uso. A execução periódica é responsabilidade
+do Celery Beat; este comando não usa lock (não rode em paralelo com o worker apontando
+para o mesmo banco).
 """
 
 import argparse
@@ -95,14 +97,16 @@ def main(
     empty = sum(1 for s in summaries if s.status == "succeeded" and not s.items_seen)
     skipped = sum(1 for s in summaries if s.status == "skipped")
     failed = sum(1 for s in summaries if s.status == "failed")
+    partial = sum(1 for s in summaries if s.status == "partial")
     print(
-        f"TOTAL runs={len(summaries)} (vazios={empty} pulados={skipped} falhos={failed}) "
+        f"TOTAL runs={len(summaries)} (vazios={empty} pulados={skipped} parciais={partial} "
+        f"falhos={failed}) "
         f"vistos={sum(s.items_seen for s in summaries)} "
         f"novos={sum(s.items_new for s in summaries)} "
         f"erros={sum(s.error_count for s in summaries)} | banco: listings={listings} "
         f"snapshots={snapshots} produtos={products}"
     )
-    return 1 if failed else 0
+    return 1 if failed or partial else 0
 
 
 if __name__ == "__main__":

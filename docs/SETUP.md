@@ -116,8 +116,9 @@ uv run python -m app.discovery.run --once                       # todos os marke
 uv run python -m app.discovery.run --once --marketplace shopee --category smartphones --limit 5
 ```
 
-Imprime uma linha por execução com itens ou erro e um `TOTAL` com as contagens do banco. Exit 1 se
-algum run falhou. Rodar duas vezes não duplica listings (gera um novo snapshot por item). O CLI não
+Imprime uma linha por execução com itens ou erro e um `TOTAL` com as contagens do banco. Exit 0 se
+todos os runs ficaram `succeeded`/`skipped`; 1 se algum ficou `partial` ou `failed`; 2 em erro de uso
+(sem `--once`, categoria ou marketplace inexistente). Rodar duas vezes não duplica listings (gera um novo snapshot por item). O CLI não
 usa lock: não rode junto com o worker apontando para o mesmo banco.
 
 Agenda do Celery Beat (`app/tasks/schedule.py`, configurável pelas variáveis acima):

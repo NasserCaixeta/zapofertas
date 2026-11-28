@@ -64,3 +64,29 @@ def test_cli_requires_once(settings):
     with pytest.raises(SystemExit) as exc:
         main([], settings=settings, registry={}, session_factory=lambda: None)
     assert exc.value.code == 2
+
+
+class _PartialConnector:
+    marketplace = "shopee"
+    data_origin = "mock"
+
+    def __init__(self):
+        from app.connectors.base import Capability
+
+        self.capabilities = frozenset({Capability.DISCOVER_DEALS})
+
+    def discover(self, category, limit):
+        from tests.db.test_normalize import mk_raw
+
+        return [mk_raw(external_id="ok"), mk_raw(external_id="eur", currency="EUR")]
+
+
+def test_cli_exit_1_when_any_run_partial(db_session, session_factory, settings, capsys):
+    seed(db_session, DEFAULT_CATEGORIES_PATH)
+    code = main(
+        ["--once", "--category", "placas-de-video"],
+        session_factory=session_factory,
+        registry={"shopee": _PartialConnector()},
+        settings=settings,
+    )
+    assert code == 1 and "partial" in capsys.readouterr().out
