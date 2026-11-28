@@ -216,3 +216,27 @@ def test_approval_blockers(price, peers, history, expected):
         history=stats,
     )
     assert check_approval_blockers(facts, rules(**category), CFG) == expected
+
+
+@pytest.mark.parametrize(
+    ("title", "is_accessory"),
+    [
+        ("Kit 3 Películas Galaxy S24", True),
+        ("Capas para iPhone 15", True),
+        ("Suportes RTX", True),
+        ("Cabos PCIe 8 pinos", True),
+        ("Cases para SSD", True),
+        ("Cartões de memória 128GB", True),
+        ("Pastas térmicas Arctic", True),
+        ("SSD 1TB alta capacidade", False),
+        ("Capacete gamer", False),
+        ("Cabeamento estruturado", False),
+    ],
+)
+def test_accessory_plural_forms(title, is_accessory):
+    category_rules = rules(
+        "smartphones",
+        accessory_blocklist=["capa", "suporte", "cabo", "case", "cartão", "pasta térmica"],
+    )
+    found = gates(make_facts(title=title), category_rules=category_rules)
+    assert (Reason.ACCESSORY in found) is is_accessory

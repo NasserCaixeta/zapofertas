@@ -19,12 +19,23 @@ from app.curation.facts import SnapshotFacts
 from app.curation.reasons import Reason
 
 
+def _word_with_plural(word: str) -> str:
+    """Palavra (já sem acento) + plural pt-BR opcional: -s/-es; "-ão" → -ões/-ães/-ãos."""
+    if word.endswith("ao"):
+        return re.escape(word[:-2]) + "(?:ao|oes|aes|aos)"
+    return re.escape(word) + "(?:s|es)?"
+
+
+def _term_pattern(term: str) -> str:
+    return r"\s+".join(_word_with_plural(w) for w in term.split())
+
+
 @lru_cache(maxsize=256)
 def _accessory_pattern(terms: tuple[str, ...]) -> re.Pattern[str] | None:
     if not terms:
         return None
-    alternatives = "|".join(re.escape(t) for t in sorted(terms, key=len, reverse=True))
-    # Termo inteiro: "capa" não casa com "capacidade".
+    alternatives = "|".join(_term_pattern(t) for t in sorted(terms, key=len, reverse=True))
+    # Termo inteiro (com plural): "capa"/"capas" casam, "capacidade" não.
     return re.compile(rf"(?<![0-9a-z])(?:{alternatives})(?![0-9a-z])")
 
 
