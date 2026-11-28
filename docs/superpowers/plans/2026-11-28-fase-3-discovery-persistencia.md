@@ -67,11 +67,11 @@ Algoritmo de impostos (decidido; documentar no docstring): valor aduaneiro = bas
   - `mpn`: só com marca (argumento `brand` ou chave `brand` no mapping); valor `"<marca>|<mpn>"` minúsculo, espaços colapsados. Sem marca → descartado.
   - Demais chaves (`shopee_item`, `ae_product`, `mlb_catalog`, `sku`, …) → ignoradas (não são identificadores de produto entre marketplaces).
 
-- [ ] **Step 1: testes** — `test_ean13_and_gtin14_normalize_to_same_value` (`{"ean": "7891234567895"}` e `{"gtin": "07891234567895"}` → `{"gtin": "07891234567895"}`); `test_invalid_check_digit_is_dropped` (`"7891234567890"` → `{}`); `test_non_digit_or_bad_length_dropped`; `test_asin_uppercased_and_validated`; `test_mpn_requires_brand`; `test_mpn_with_brand_is_namespaced` (`{"mpn": " RTX4070-O12G ", "brand": "ASUS"}` → `{"mpn": "asus|rtx4070-o12g"}`); `test_weak_identifiers_ignored`.
-- [ ] **Step 2:** `uv run pytest tests/catalog/test_identifiers.py -q` → FAIL (ImportError).
-- [ ] **Step 3:** implementar.
-- [ ] **Step 4:** PASS + ruff.
-- [ ] **Step 5:** commit `feat(catalog): normalização de identificadores fortes (GTIN/ASIN/MPN+marca)`.
+- [x] **Step 1: testes** — `test_ean13_and_gtin14_normalize_to_same_value` (`{"ean": "7891234567895"}` e `{"gtin": "07891234567895"}` → `{"gtin": "07891234567895"}`); `test_invalid_check_digit_is_dropped` (`"7891234567890"` → `{}`); `test_non_digit_or_bad_length_dropped`; `test_asin_uppercased_and_validated`; `test_mpn_requires_brand`; `test_mpn_with_brand_is_namespaced` (`{"mpn": " RTX4070-O12G ", "brand": "ASUS"}` → `{"mpn": "asus|rtx4070-o12g"}`); `test_weak_identifiers_ignored`.
+- [x] **Step 2:** `uv run pytest tests/catalog/test_identifiers.py -q` → FAIL (ImportError).
+- [x] **Step 3:** implementar.
+- [x] **Step 4:** PASS + ruff.
+- [x] **Step 5:** commit `feat(catalog): normalização de identificadores fortes (GTIN/ASIN/MPN+marca)`.
 
 ### Task 3: Normalizador RawListing → seller/listing/produto/snapshot
 
