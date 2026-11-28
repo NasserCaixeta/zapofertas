@@ -2,6 +2,7 @@
 
 from decimal import Decimal
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal, Self
 
 from pydantic import (
@@ -16,6 +17,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 MarketplaceCode = Literal["shopee", "aliexpress", "amazon", "mercadolivre"]
 MARKETPLACE_CODES: tuple[MarketplaceCode, ...] = ("shopee", "aliexpress", "amazon", "mercadolivre")
+
+DEFAULT_SCORING_PATH = Path(__file__).resolve().parents[2] / "config" / "scoring.yaml"
 
 AppEnv = Literal["local", "test", "staging", "production"]
 LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
@@ -68,6 +71,9 @@ class Settings(BaseSettings):
     discovery_limit_per_category: int = Field(default=50, ge=1)
     discovery_lock_ttl_s: int = Field(default=900, ge=120)
     watchlist_lock_ttl_s: int = Field(default=3600, ge=120)
+
+    # Curadoria (design §8): pesos, limiares e listas versionados em YAML.
+    scoring_config_path: Path = DEFAULT_SCORING_PATH
 
     @field_validator("log_level", mode="before")
     @classmethod

@@ -1,0 +1,106 @@
+# Curadoria determinística (design §8): hard gates, Deal Score 0–100 e confiança 0–1.
+#
+# Validado com Pydantic na subida (worker e CLIs): chave desconhecida, peso faltando,
+# soma de pesos ≠ 100 ou número decimal sem aspas (float) fazem a subida falhar.
+# Valores decimais SEMPRE entre aspas ("0.70"); inteiros podem ir sem aspas.
+#
+# Mude `version` a cada alteração: ela é gravada em cada deal (deal.scoring_version) para
+# que decisões antigas continuem auditáveis e a calibração (fase 9) compare versões.
+#
+# Override por categoria, em ordem de precedência:
+#   1. category.config["scoring"] no banco (editável por SQL, sem deploy);
+#   2. a seção `categories` abaixo;
+#   3. os defaults deste arquivo.
+# O piso de sanidade (`min_sane_price`) e a lista de acessórios (`accessory_blocklist`) de
+# cada categoria vêm de category.config (config/categories.yaml); a lista global abaixo é
+# somada à da categoria (salvo `accessory_ignore_global: true` no config da categoria).
+
+version: "2026-11-28.1"
+
+thresholds:
+  auto_min_score: 80            # approved exige score >= 80 ...
+  auto_min_confidence: "0.70"   # ... e confiança >= 0.70 (abaixo disso = confiança baixa)
+  review_min_score: 60          # review se score >= 60 ou confiança baixa; senão rejected
+  auto_min_history_snapshots: 3 # approved exige ao menos 3 snapshots anteriores
+
+gates:
+  max_price_age_minutes: 60     # stale_price: preço observado há mais que isso
+  min_seller_reputation: "60"   # low_seller_reputation (escala 0..100, só se conhecida)
+  default_min_sane_price: "20.00"  # piso de sanidade se a categoria não define um
+  accessory_blocklist: [película, capinha, adesivo, skin, chaveiro]
+
+weights:                        # pesos iniciais do design §8 (soma = 100)
+  discount_vs_median: 30
+  historical_low: 20
+  cross_listing: 15
+  seller: 10
+  rating: 10
+  category_relevance: 10
+  shipping: 5
+
+components:
+  discount_vs_median:
+    full_discount: "0.30"       # 30% abaixo da mediana (30/90d, a menor) = componente 1
+    list_price_cap: "0.25"      # teto do "De/Por" do marketplace (sinal fraco)
+  historical_low:
+    decay: "0.15"               # 1 no mínimo histórico, 0 a +15% dele
+  cross_listing:
+    max_age_hours: 48           # preços de outros listings do mesmo produto
+    neutral: "0.5"              # sem produto/pares
+  seller:
+    official: "1.0"
+    unknown: "0.3"              # sem vendedor identificado
+    default: "0.5"              # vendedor conhecido sem reputação
+  rating:
+    prior_mean: "4.3"           # média a priori (Bayesiana), override por categoria
+    prior_votes: 50             # peso da priori em "votos"
+    floor: "3.5"                # média Bayesiana <= floor = 0; 5 = 1
+    sold_count_vote_ratio: "0.1"  # sem rating_count: votos = vendas × 0.1
+  category_relevance:
+    default: "0.7"
+  shipping:
+    unknown: "0.3"
+    max_share: "0.10"           # frete >= 10% do preço final = 0
+
+confidence:
+  weights:
+    history_days: "0.30"
+    snapshots: "0.25"
+    freshness: "0.10"
+    completeness: "0.20"
+    product_match: "0.15"
+  target_history_days: 14
+  target_snapshots: 10
+  completeness:                 # frete doméstico desconhecido reduz a confiança aqui
+    shipping: "0.5"
+    seller: "0.3"
+    rating: "0.2"
+  product_match:
+    no_product: "0"
+    product_alone: "0.5"
+    with_peers: "1"
+  source_factor:                # em local/test o mock usa o fator de api
+    api: "1.0"
+    manual: "0.85"
+    mock: "0.5"
+
+categories:
+  placas-de-video: {relevance: "1.0"}
+  processadores: {relevance: "0.9"}
+  placas-mae: {relevance: "0.7"}
+  memoria-ram: {relevance: "0.7"}
+  ssd-armazenamento: {relevance: "0.9"}
+  fontes: {relevance: "0.6"}
+  gabinetes-refrigeracao: {relevance: "0.5"}
+  monitores: {relevance: "0.9"}
+  notebooks: {relevance: "0.9"}
+  smartphones: {relevance: "0.9", rating_prior_mean: "4.4"}
+  tablets: {relevance: "0.7"}
+  mouses: {relevance: "0.6"}
+  teclados: {relevance: "0.6"}
+  headsets: {relevance: "0.6"}
+  consoles: {relevance: "0.9"}
+  jogos: {relevance: "0.6"}
+  smartwatches: {relevance: "0.6"}
+  rede: {relevance: "0.5"}
+  perifericos-outros: {relevance: "0.4"}

@@ -46,11 +46,11 @@
 - Produces: `COMPONENTS: tuple[str, ...] = ("discount_vs_median", "historical_low", "cross_listing", "seller", "rating", "category_relevance", "shipping")`; `normalize_text(s: str) -> str`.
 - Produces: `Settings.scoring_config_path: Path` (env `SCORING_CONFIG_PATH`, default `config/scoring.yaml`).
 
-- [ ] **Step 1: testes que falham** — `test_default_file_loads` (versão não vazia, pesos = valores do design, soma 100, limiares 80/0.70/60); `test_weights_must_sum_100`; `test_unknown_key_rejected`; `test_float_rejected` (`auto_min_confidence: 0.7` sem aspas); `test_version_required_and_max_32`; `test_category_override_precedence` (YAML define relevância 0.9, `Category.config.scoring.relevance` "0.4" vence); `test_category_weights_override_revalidated` (soma ≠ 100 → `ScoringConfigError`); `test_accessory_terms_union_and_normalized` ("Película" → "pelicula"); `test_accessory_ignore_global`; `test_min_sane_price_from_category_config_or_default`; `test_settings_scoring_path_default`.
-- [ ] **Step 2:** `uv run pytest tests/curation -q` → FAIL (ImportError).
-- [ ] **Step 3:** implementar; `app/worker.py` chama `load_scoring_config(_settings.scoring_config_path)` no import.
-- [ ] **Step 4:** PASS + ruff.
-- [ ] **Step 5:** commit `feat(curation): config de scoring versionada e validada`.
+- [x] **Step 1: testes que falham** — `test_default_file_loads` (versão não vazia, pesos = valores do design, soma 100, limiares 80/0.70/60); `test_weights_must_sum_100`; `test_unknown_key_rejected`; `test_float_rejected` (`auto_min_confidence: 0.7` sem aspas); `test_version_required_and_max_32`; `test_category_override_precedence` (YAML define relevância 0.9, `Category.config.scoring.relevance` "0.4" vence); `test_category_weights_override_revalidated` (soma ≠ 100 → `ScoringConfigError`); `test_accessory_terms_union_and_normalized` ("Película" → "pelicula"); `test_accessory_ignore_global`; `test_min_sane_price_from_category_config_or_default`; `test_settings_scoring_path_default`.
+- [x] **Step 2:** `uv run pytest tests/curation -q` → FAIL (ImportError).
+- [x] **Step 3:** implementar; `app/worker.py` chama `load_scoring_config(_settings.scoring_config_path)` no import.
+- [x] **Step 4:** PASS + ruff.
+- [x] **Step 5:** commit `feat(curation): config de scoring versionada e validada`.
 
 ### Task 2: Fatos do snapshot, códigos de motivo e hard gates
 
