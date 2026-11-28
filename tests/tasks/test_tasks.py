@@ -1,0 +1,149 @@
+"""Tasks Celery finas: lock, delegação aos serviços e agenda do Beat (sem banco)."""
+
+from contextlib import contextmanager
+from datetime import timedelta
+
+import fakeredis
+import pytest
+from celery.schedules import crontab
+
+from app.catalog.seed import CategorySpec
+from app.connectors.mock import AmazonMock, ShopeeMock
+from app.connectors.registry import NotImplementedConnector
+from app.discovery.service import RunSummary
+from app.tasks import TaskDeps
+from app.tasks import discovery as discovery_tasks
+from app.tasks import maintenance as maintenance_tasks
+from app.tasks.schedule import build_beat_schedule
+
+GPU = CategorySpec(slug="placas-de-video", name="Placas de vídeo")
+
+
+class _Session:
+    def commit(self):
+        self.committed = True
+
+
+@contextmanager
+def _session():
+    yield _Session()
+
+
+@pytest.fixture
+def fake_deps(monkeypatch, base_env):
+    from app.core.config import Settings
+
+    deps = TaskDeps(
+        settings=Settings(),
+        session_factory=_session,
+        registry={
+            "shopee": ShopeeMock(),
+            "amazon": AmazonMock(),
+            "aliexpress": NotImplementedConnector("aliexpress"),
+        },
+        redis=fakeredis.FakeRedis(),
+        pricing=None,
+    )
+    monkeypatch.setattr(discovery_tasks, "deps", lambda: deps)
+    monkeypatch.setattr(maintenance_tasks, "deps", lambda: deps)
+    monkeypatch.setattr(discovery_tasks, "active_categories", lambda _s: [GPU])
+    return deps
+
+
+def test_category_task_calls_service(fake_deps, monkeypatch):
+    calls = []
+
+    def fake_discover(session_factory, connector, category, *, pricing, limit):
+        calls.append((connector.marketplace, category.slug, limit))
+        return RunSummary("shopee", category.slug, "discover", 7, "succeeded", 5, 5, 0)
+
+    monkeypatch.setattr(discovery_tasks, "discover_category", fake_discover)
+    result = discovery_tasks.discover_category_task.run("shopee", "placas-de-video")
+    assert calls == [("shopee", "placas-de-video", 50)]
+    assert result["status"] == "succeeded" and result["run_id"] == 7
+    assert not fake_deps.redis.exists("lock:discover:shopee:placas-de-video")
+
+
+def test_category_task_skips_when_locked(fake_deps, monkeypatch):
+    monkeypatch.setattr(
+        discovery_tasks, "discover_category", lambda *a, **k: pytest.fail("não deveria rodar")
+    )
+    fake_deps.redis.set("lock:discover:shopee:placas-de-video", "outro-worker")
+    result = discovery_tasks.discover_category_task.run("shopee", "placas-de-video")
+    assert result["status"] == "locked"
+
+
+@pytest.mark.parametrize(
+    ("marketplace", "slug"), [("mercadolivre", "placas-de-video"), ("shopee", "inexistente")]
+)
+def test_category_task_skips_unknown_marketplace_or_category(fake_deps, marketplace, slug):
+    assert discovery_tasks.discover_category_task.run(marketplace, slug)["status"] == "skipped"
+
+
+def test_dispatch_fans_out_per_marketplace_and_category(fake_deps, monkeypatch):
+    sent = []
+
+    class _Fake:
+        @staticmethod
+        def apply_async(args, expires):
+            sent.append((tuple(args), expires))
+
+    monkeypatch.setattr(discovery_tasks, "discover_category_task", _Fake)
+    assert discovery_tasks.dispatch.run() == 2
+    assert sorted(a for a, _ in sent) == [
+        ("amazon", "placas-de-video"),
+        ("shopee", "placas-de-video"),
+    ]  # aliexpress (sem capacidade de discover) não recebe task
+    assert all(e == 30 * 60 for _, e in sent)
+
+
+def test_watchlist_task_uses_lock(fake_deps, monkeypatch):
+    monkeypatch.setattr(
+        discovery_tasks,
+        "refresh_watchlist",
+        lambda *a, **k: [RunSummary("shopee", None, "watchlist", 1, "succeeded", 1)],
+    )
+    assert discovery_tasks.refresh_watchlist_task.run()[0]["kind"] == "watchlist"
+    fake_deps.redis.set("lock:watchlist", "x")
+    assert discovery_tasks.refresh_watchlist_task.run() == [{"status": "locked"}]
+
+
+def test_retention_task_commits(fake_deps, monkeypatch):
+    from app.pricing.retention import RetentionResult
+
+    monkeypatch.setattr(
+        maintenance_tasks, "apply_retention", lambda session, *, now: RetentionResult(3, 2)
+    )
+    assert maintenance_tasks.retention.run() == {"raw_cleared": 3, "snapshots_deleted": 2}
+
+
+def test_beat_schedule_uses_settings(base_env, monkeypatch):
+    from app.core.config import Settings
+
+    schedule = build_beat_schedule(Settings())
+    assert schedule["discovery-dispatch"]["task"] == "discovery.dispatch"
+    assert schedule["discovery-dispatch"]["schedule"] == timedelta(minutes=30)
+    assert schedule["watchlist-refresh"]["schedule"] == timedelta(minutes=120)
+    assert schedule["retention-daily"]["schedule"] == crontab(hour=4, minute=0)
+    monkeypatch.setenv("DISCOVERY_INTERVAL_MINUTES", "10")
+    monkeypatch.setenv("RETENTION_HOUR_UTC", "6")
+    schedule = build_beat_schedule(Settings())
+    assert schedule["discovery-dispatch"]["schedule"] == timedelta(minutes=10)
+    assert schedule["retention-daily"]["schedule"] == crontab(hour=6, minute=0)
+
+
+def test_worker_registers_tasks_and_schedule(base_env):
+    from app.core.config import get_settings
+
+    get_settings.cache_clear()
+    from app.worker import celery_app
+
+    celery_app.loader.import_default_modules()
+    assert {
+        "discovery.dispatch",
+        "discovery.category",
+        "discovery.watchlist",
+        "maintenance.retention",
+    } <= set(celery_app.tasks)
+    assert "discovery-dispatch" in celery_app.conf.beat_schedule
+    get_settings.cache_clear()

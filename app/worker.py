@@ -1,4 +1,4 @@
-"""Aplicação Celery (worker + beat). Tasks entram a partir da fase 3."""
+"""Aplicação Celery (worker + beat). Tasks em `app/tasks/`, agenda em `app/tasks/schedule.py`."""
 
 import uuid
 from typing import Any
@@ -8,10 +8,15 @@ from celery.signals import before_task_publish, setup_logging, task_prerun
 
 from app.core.config import get_settings
 from app.core.logging import bind_correlation_id, configure_logging, correlation_id
+from app.tasks.schedule import build_beat_schedule
 
 _settings = get_settings()
 
-celery_app = Celery("zapofertas", broker=str(_settings.redis_url))
+celery_app = Celery(
+    "zapofertas",
+    broker=str(_settings.redis_url),
+    include=["app.tasks.discovery", "app.tasks.maintenance"],
+)
 celery_app.conf.update(
     task_acks_late=True,
     worker_prefetch_multiplier=1,
@@ -20,6 +25,7 @@ celery_app.conf.update(
     timezone="UTC",
     enable_utc=True,
     broker_connection_retry_on_startup=True,
+    beat_schedule=build_beat_schedule(_settings),
 )
 
 

@@ -177,9 +177,9 @@ Regras: sem `DISCOVER_DEALS` nem `SEARCH` → `skipped`, sem run. Marketplace se
 - Produces (tasks, nomes estáveis): `discovery.dispatch` (fan-out: um `discovery.category` por marketplace com capacidade × categoria ativa), `discovery.category(marketplace: str, category_slug: str) -> dict` (lock → `discover_category`; lock ocupado → `{"status": "locked"}`), `discovery.watchlist() -> list[dict]`, `maintenance.retention() -> dict`. Dependências via `app/tasks/__init__.py`: `deps()` cacheado devolvendo `TaskDeps(session_factory, registry, redis, pricing, settings)`; testes substituem com `monkeypatch`.
 - Produces: `build_beat_schedule(settings: Settings) -> dict` em `app/worker.py` (dispatch a cada `discovery_interval_minutes`, watchlist a cada `watchlist_interval_minutes`, retenção `crontab(hour=retention_hour_utc, minute=0)`); `celery_app.conf.beat_schedule = build_beat_schedule(_settings)`; `include=["app.tasks.discovery", "app.tasks.maintenance"]`.
 
-- [ ] **Step 1: testes** (fakeredis): `test_lock_is_exclusive_and_released`; `test_lock_not_released_by_other_owner` (expira e outro dono pega; o primeiro não apaga a chave do segundo); `test_category_task_skips_when_locked`; `test_category_task_calls_service` (deps falsas registram a chamada); `test_dispatch_fans_out_per_marketplace_and_category` (`delay` substituído); `test_beat_schedule_uses_settings` (30 min / 120 min / crontab hora 4; override por env muda).
-- [ ] **Step 2–4:** FAIL → implementar → PASS + ruff.
-- [ ] **Step 5:** commit `feat(tasks): tasks Celery finas com lock Redis e agenda do Beat`.
+- [x] **Step 1: testes** (fakeredis): `test_lock_is_exclusive_and_released`; `test_lock_not_released_by_other_owner` (expira e outro dono pega; o primeiro não apaga a chave do segundo); `test_category_task_skips_when_locked`; `test_category_task_calls_service` (deps falsas registram a chamada); `test_dispatch_fans_out_per_marketplace_and_category` (`delay` substituído); `test_beat_schedule_uses_settings` (30 min / 120 min / crontab hora 4; override por env muda).
+- [x] **Step 2–4:** FAIL → implementar → PASS + ruff.
+- [x] **Step 5:** commit `feat(tasks): tasks Celery finas com lock Redis e agenda do Beat`.
 
 ### Task 9: CLI `--once`, documentação e prova ponta a ponta
 
