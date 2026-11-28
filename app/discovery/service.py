@@ -6,8 +6,9 @@ e contadores. Nenhuma exceção capturável escapa; falhas viram `IntegrationErr
 """
 
 import time
+from collections import Counter
 from collections.abc import Callable, Mapping
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from typing import Any, Literal
 
@@ -21,6 +22,8 @@ from app.catalog.normalize import NormalizationError, normalize_listing
 from app.catalog.seed import CategorySpec
 from app.connectors.base import Capability, MarketplaceConnector, RawListing
 from app.core.models_base import utcnow
+from app.curation import service as curation_service
+from app.curation.service import CurationContext
 from app.discovery.errors import (
     current_error_hook,
     is_recorded,
@@ -53,6 +56,8 @@ class RunSummary:
     items_seen: int = 0
     items_new: int = 0
     error_count: int = 0
+    decisions: dict[str, int] = field(default_factory=dict)
+    curation_errors: int = 0
 
     def as_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -68,6 +73,8 @@ class RunCounters:
     new: int = 0
     saved: int = 0
     errors: int = 0
+    decisions: Counter[str] = field(default_factory=Counter)
+    curation_errors: int = 0
 
     def status(self) -> RunStatus:
         if self.errors == 0:
@@ -174,6 +181,7 @@ def persist_items(
     operation: str,
     fallback_category_slug: str | None = None,
     sleep: Callable[[float], None] = time.sleep,
+    curation: CurationContext | None = None,
 ) -> None:
     """Uma transação por item (commit por item), com retry de erros transitórios.
 
@@ -200,6 +208,8 @@ def persist_items(
                     session.commit()
                     counters.saved += 1
                     counters.new += int(result.created)
+                    if curation is not None:
+                        evaluate_inline(session, result.snapshot_id, counters, curation, now)
                     break
                 except (NormalizationError, SQLAlchemyError, ValueError) as exc:
                     session.rollback()
@@ -225,6 +235,30 @@ def persist_items(
                     break
 
 
+def evaluate_inline(
+    session: Session,
+    snapshot_id: int,
+    counters: RunCounters,
+    curation: CurationContext,
+    now: datetime,
+) -> None:
+    """Curadoria do snapshot recém-commitado, em transação própria.
+
+    Falha aqui (bug, erro de banco) nunca desfaz o snapshot nem muda o status do run:
+    só é logada e contada em `curation_errors`.
+    """
+    try:
+        decision = curation_service.evaluate_snapshot(
+            session, snapshot_id, config=curation.config, now=now, app_env=curation.app_env
+        )
+        session.commit()
+        counters.decisions[decision.status] += 1
+    except Exception:
+        session.rollback()
+        counters.curation_errors += 1
+        log.exception("curation_failed", snapshot_id=snapshot_id)
+
+
 def discover_category(
     session_factory: SessionFactory,
     connector: MarketplaceConnector,
@@ -233,6 +267,7 @@ def discover_category(
     pricing: PricingConfig,
     limit: int,
     now: Clock = utcnow,
+    curation: CurationContext | None = None,
 ) -> RunSummary:
     code = connector.marketplace
     summary = {"marketplace": code, "category": category.slug, "kind": "discover"}
@@ -280,6 +315,7 @@ def discover_category(
                 now=now(),
                 operation="normalize",
                 fallback_category_slug=category.slug,
+                curation=curation,
             )
             status = counters.status()
         except Exception as exc:
@@ -319,6 +355,8 @@ def discover_category(
         items_seen=counters.seen,
         items_new=counters.new,
         error_count=counters.errors,
+        decisions=dict(counters.decisions),
+        curation_errors=counters.curation_errors,
     )
 
 
@@ -337,6 +375,7 @@ def discover_all(
     limit: int,
     categories: list[CategorySpec] | None = None,
     now: Clock = utcnow,
+    curation: CurationContext | None = None,
 ) -> list[RunSummary]:
     if categories is None:
         with session_factory() as session:
@@ -353,6 +392,7 @@ def discover_all(
                         pricing=pricing,
                         limit=limit,
                         now=now,
+                        curation=curation,
                     )
                 )
             except Exception:  # defesa em profundidade: nunca derruba os demais

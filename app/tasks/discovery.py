@@ -36,6 +36,7 @@ def discover_category_task(marketplace: str, category_slug: str) -> dict[str, An
             category,
             pricing=d.pricing,
             limit=d.settings.discovery_limit_per_category,
+            curation=d.curation,
         ).as_dict()
 
 
@@ -64,5 +65,7 @@ def refresh_watchlist_task() -> list[dict[str, Any]]:
         if not acquired:
             log.info("watchlist_locked")
             return [{"status": "locked"}]
-        summaries = refresh_watchlist(d.session_factory, d.registry, pricing=d.pricing)
+        summaries = refresh_watchlist(
+            d.session_factory, d.registry, pricing=d.pricing, curation=d.curation
+        )
     return [s.as_dict() for s in summaries]

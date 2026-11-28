@@ -13,6 +13,7 @@ from redis import Redis
 
 from app.connectors.base import MarketplaceConnector
 from app.core.config import Settings
+from app.curation.service import CurationContext
 from app.pricing.final_price import PricingConfig
 
 
@@ -23,6 +24,7 @@ class TaskDeps:
     registry: Mapping[str, MarketplaceConnector]
     redis: Redis
     pricing: PricingConfig | None
+    curation: CurationContext | None = None
 
 
 @lru_cache
@@ -31,6 +33,7 @@ def deps() -> TaskDeps:
     from app.core.config import get_settings
     from app.core.db import get_sessionmaker
     from app.core.redis import get_redis
+    from app.curation.config import load_scoring_config
 
     settings = get_settings()
     return TaskDeps(
@@ -39,4 +42,7 @@ def deps() -> TaskDeps:
         registry=build_registry(settings),
         redis=get_redis(),
         pricing=PricingConfig.from_settings(settings),
+        curation=CurationContext(
+            config=load_scoring_config(settings.scoring_config_path), app_env=settings.app_env
+        ),
     )

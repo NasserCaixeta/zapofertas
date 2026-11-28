@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 from app.catalog.models import Listing, Marketplace
 from app.connectors.base import Capability, MarketplaceConnector, RawListing
 from app.core.models_base import utcnow
+from app.curation.service import CurationContext
 from app.discovery.errors import current_error_hook, is_recorded, make_error_hook
 from app.discovery.models import WatchlistItem
 from app.discovery.service import (
@@ -63,6 +64,7 @@ def refresh_watchlist(
     *,
     pricing: PricingConfig,
     now: Clock = utcnow,
+    curation: CurationContext | None = None,
 ) -> list[RunSummary]:
     with session_factory() as session:
         grouped: dict[str, list[tuple[int, str]]] = defaultdict(list)
@@ -79,7 +81,9 @@ def refresh_watchlist(
             continue
         try:
             summaries.append(
-                _refresh_marketplace(session_factory, connector, grouped[code], pricing, now)
+                _refresh_marketplace(
+                    session_factory, connector, grouped[code], pricing, now, curation
+                )
             )
         except Exception:  # defesa em profundidade: nunca derruba os demais
             log.exception("watchlist_unhandled", marketplace=code)
@@ -93,6 +97,7 @@ def _refresh_marketplace(
     items: list[tuple[int, str]],
     pricing: PricingConfig,
     now: Clock,
+    curation: CurationContext | None = None,
 ) -> RunSummary:
     code = connector.marketplace
     marketplace_id = items[0][0]
@@ -140,6 +145,7 @@ def _refresh_marketplace(
             pricing=pricing,
             now=now(),
             operation="normalize",
+            curation=curation,
         )
         counters.errors += hook.count
         status = counters.status()
@@ -170,4 +176,6 @@ def _refresh_marketplace(
         items_seen=counters.seen,
         items_new=counters.new,
         error_count=counters.errors,
+        decisions=dict(counters.decisions),
+        curation_errors=counters.curation_errors,
     )

@@ -10,6 +10,8 @@ from celery.schedules import crontab
 from app.catalog.seed import CategorySpec
 from app.connectors.mock import AmazonMock, ShopeeMock
 from app.connectors.registry import NotImplementedConnector
+from app.curation.config import load_scoring_config
+from app.curation.service import CurationContext
 from app.discovery.service import RunSummary
 from app.tasks import TaskDeps
 from app.tasks import discovery as discovery_tasks
@@ -51,6 +53,7 @@ def fake_deps(monkeypatch, base_env):
         },
         redis=fakeredis.FakeRedis(),
         pricing=None,
+        curation=CurationContext(config=load_scoring_config(), app_env="test"),
     )
     monkeypatch.setattr(discovery_tasks, "deps", lambda: deps)
     monkeypatch.setattr(maintenance_tasks, "deps", lambda: deps)
@@ -61,7 +64,8 @@ def fake_deps(monkeypatch, base_env):
 def test_category_task_calls_service(fake_deps, monkeypatch):
     calls = []
 
-    def fake_discover(session_factory, connector, category, *, pricing, limit):
+    def fake_discover(session_factory, connector, category, *, pricing, limit, curation):
+        assert curation is fake_deps.curation
         calls.append((connector.marketplace, category.slug, limit))
         return RunSummary("shopee", category.slug, "discover", 7, "succeeded", 5, 5, 0)
 
@@ -106,11 +110,11 @@ def test_dispatch_fans_out_per_marketplace_and_category(fake_deps, monkeypatch):
 
 
 def test_watchlist_task_uses_lock(fake_deps, monkeypatch):
-    monkeypatch.setattr(
-        discovery_tasks,
-        "refresh_watchlist",
-        lambda *a, **k: [RunSummary("shopee", None, "watchlist", 1, "succeeded", 1)],
-    )
+    def fake_refresh(*_a, curation, **_k):
+        assert curation is fake_deps.curation
+        return [RunSummary("shopee", None, "watchlist", 1, "succeeded", 1)]
+
+    monkeypatch.setattr(discovery_tasks, "refresh_watchlist", fake_refresh)
     assert discovery_tasks.refresh_watchlist_task.run()[0]["kind"] == "watchlist"
     fake_deps.redis.set("lock:watchlist", "x")
     assert discovery_tasks.refresh_watchlist_task.run() == [{"status": "locked"}]

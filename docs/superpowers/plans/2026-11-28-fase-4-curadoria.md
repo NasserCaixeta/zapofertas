@@ -136,9 +136,9 @@ Algoritmo: `INSERT deal(status='candidate') ON CONFLICT (snapshot_id) DO NOTHING
 
 Decisão: inline, depois do commit do item, em transação própria (`evaluate_snapshot` + `commit`; exceção → `rollback`, log `curation_failed`, `curation_errors += 1`). Não altera o status do run (o snapshot foi gravado). CLI: linha `CURADORIA aprovados=… revisão=… rejeitados=… falhas=…`; exit 1 também se houver `curation_errors`; config inválida → exit 2.
 
-- [ ] **Step 1: testes** — `test_pipeline_twice_produces_expected_distribution` (seed + `discover_all` 2× com mocks e relógio crescente → 128 deals: 0 approved, 60 review, 68 rejected; motivos: `unavailable` 24, `accessory` 24, `below_sane_price` 24, `shipping_unknown_international` 32; todo deal com `scoring_version`); `test_curation_failure_keeps_snapshot` (evaluate que levanta → snapshot gravado, run `succeeded`, `curation_errors == n`); `test_watchlist_evaluates_snapshots`; `test_without_curation_no_deals` (compatibilidade); CLI: saída contém `CURADORIA`; `test_task_passes_curation_context` (fake deps).
-- [ ] **Step 2–4:** FAIL → implementar → PASS + ruff.
-- [ ] **Step 5:** commit `feat(curation): avaliação inline na descoberta e watchlist`.
+- [x] **Step 1: testes** — `test_pipeline_twice_produces_expected_distribution` (seed + `discover_all` 2× com mocks e relógio crescente → 128 deals: 0 approved, 60 review, 68 rejected; motivos: `unavailable` 24, `accessory` 24, `below_sane_price` 24, `shipping_unknown_international` 32; todo deal com `scoring_version`); `test_curation_failure_keeps_snapshot` (evaluate que levanta → snapshot gravado, run `succeeded`, `curation_errors == n`); `test_watchlist_evaluates_snapshots`; `test_without_curation_no_deals` (compatibilidade); CLI: saída contém `CURADORIA`; `test_task_passes_curation_context` (fake deps).
+- [x] **Step 2–4:** FAIL → implementar → PASS + ruff.
+- [x] **Step 5:** commit `feat(curation): avaliação inline na descoberta e watchlist`.
 
 ### Task 7: CLI de relatório e documentação
 
