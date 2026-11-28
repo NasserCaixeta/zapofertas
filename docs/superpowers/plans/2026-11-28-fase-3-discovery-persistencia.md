@@ -161,9 +161,9 @@ Regras: sem `DISCOVER_DEALS` nem `SEARCH` → `skipped`, sem run. Marketplace se
 - Produces: `RetentionResult(raw_cleared: int, snapshots_deleted: int)` e `apply_retention(session, *, now: datetime) -> RetentionResult` (faz `flush`; o chamador commita).
 - Regras (decididas): por `RetentionPolicy`: `raw = NULL` em snapshots do marketplace com `observed_at < now − raw_payload_days`; `DELETE` de snapshots com `observed_at < now − snapshot_days` **exceto** os referenciados por `deal` (FK sem cascade; são a auditoria do que foi curado/publicado — o `raw` deles é zerado normalmente). Marketplace sem política → nada é apagado. Agregação de longo prazo (design §7 "365 dias agregados") fica fora desta fase: o mínimo histórico passa a cobrir só a janela retida.
 
-- [ ] **Step 1: testes**: `test_raw_cleared_after_raw_days`; `test_old_snapshots_deleted_recent_kept`; `test_snapshot_referenced_by_deal_preserved`; `test_policy_is_per_marketplace` (Amazon 1 dia, Shopee 365); `test_marketplace_without_policy_untouched`.
-- [ ] **Step 2–4:** FAIL → implementar → PASS + ruff.
-- [ ] **Step 5:** commit `feat(pricing): retenção de payload bruto e snapshots por marketplace`.
+- [x] **Step 1: testes**: `test_raw_cleared_after_raw_days`; `test_old_snapshots_deleted_recent_kept`; `test_snapshot_referenced_by_deal_preserved`; `test_policy_is_per_marketplace` (Amazon 1 dia, Shopee 365); `test_marketplace_without_policy_untouched`.
+- [x] **Step 2–4:** FAIL → implementar → PASS + ruff.
+- [x] **Step 5:** commit `feat(pricing): retenção de payload bruto e snapshots por marketplace`.
 
 ### Task 8: Lock Redis, tasks Celery e agenda do Beat
 
