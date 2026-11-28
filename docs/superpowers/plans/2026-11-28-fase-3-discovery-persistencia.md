@@ -190,10 +190,10 @@ Regras: sem `DISCOVER_DEALS` nem `SEARCH` → `skipped`, sem run. Marketplace se
 **Interfaces:**
 - Produces: `main(argv: list[str] | None = None, *, session_factory=None, registry=None) -> int` — `python -m app.discovery.run --once [--marketplace CODE] [--category SLUG] [--limit N]`; sem `--once` → erro de uso (exit 2; agenda contínua é o Beat). Sem lock (execução local). Imprime uma linha por run com itens ou erro, e um total (`runs`, `listings` e `snapshots` no banco). Exit 0 se nenhum run `failed`, senão 1.
 
-- [ ] **Step 1: teste** `test_cli_once_writes_listings_and_snapshots` (registry mock real, categorias seed do YAML na transação; 2 execuções → listings iguais, snapshots dobram; saída contém `shopee` e `TOTAL`); `test_cli_requires_once`.
-- [ ] **Step 2–4:** FAIL → implementar → PASS.
-- [ ] **Step 5:** docs: SETUP (novas variáveis, CLI, agenda, retenção), README (estado fase 3), ARCHITECTURE (fluxo da fase 3 e decisões). Rodar contra o compose: `alembic upgrade head`, seed, `--once` duas vezes; colar a saída nos Desvios.
-- [ ] **Step 6:** suíte completa com e sem banco + ruff; commit `feat(discovery): CLI de descoberta síncrona e documentação da fase 3`.
+- [x] **Step 1: teste** `test_cli_once_writes_listings_and_snapshots` (registry mock real, categorias seed do YAML na transação; 2 execuções → listings iguais, snapshots dobram; saída contém `shopee` e `TOTAL`); `test_cli_requires_once`.
+- [x] **Step 2–4:** FAIL → implementar → PASS.
+- [x] **Step 5:** docs: SETUP (novas variáveis, CLI, agenda, retenção), README (estado fase 3), ARCHITECTURE (fluxo da fase 3 e decisões). Rodar contra o compose: `alembic upgrade head`, seed, `--once` duas vezes; colar a saída nos Desvios.
+- [x] **Step 6:** suíte completa com e sem banco + ruff; commit `feat(discovery): CLI de descoberta síncrona e documentação da fase 3`.
 
 ---
 
@@ -205,4 +205,36 @@ Regras: sem `DISCOVER_DEALS` nem `SEARCH` → `skipped`, sem run. Marketplace se
 
 ## Desvios do plano
 
-(preenchido durante a execução)
+Registrados durante a execução (2026-11-28). Cada item: o que mudou / decidi — por quê — custo se errado.
+
+- **Task 1:** `retention_hour_utc` default `4` (design só diz "diária") — madrugada no Brasil (01:00 BRT), fora do horário de publicação. Custo: nenhum, é env.
+- **Task 1:** `USD_BRL` default `5.50` — placeholder estático pedido pelo escopo (sem cotação online). Custo se errado: faixa de US$ 50 e conversões deslocadas ~proporcionalmente; ajustar por env.
+- **Task 1:** ICMS calculado "por dentro" (`(valor + II) × icms / (1 − icms)`), como na cobrança real do Remessa Conforme, em vez de alíquota simples sobre o valor. Custo se errado: imposto estimado ~22% maior que o "por fora".
+- **Task 1:** dedução do II acima de US$ 50 default US$ `20` (RESEARCH registra divergência 20 vs 30) — configurável via `TAX_II_DEDUCTION_USD`.
+- **Task 2/3:** as fixtures Amazon/ML tinham EANs fictícios com dígito verificador inválido (`78900000000NN`), que a validação GS1 descartaria — o matching entre marketplaces nunca seria exercitado pelo pipeline mock. Regravei os valores como `7890000000NN` + dígito verificador válido, nos dois marketplaces de forma consistente (nenhum teste referenciava os valores antigos). Resultado no banco: 16 produtos compartilhados entre Amazon e ML.
+- **Task 3:** `RawListing` ganhou `shipping_cost: Decimal | None = None` (≥ 0, float recusado) e `international: bool = False` — o contrato da fase 2 não tinha como expressar frete nem compra internacional. Defaults mantêm os parsers existentes. O mock do AliExpress marca `international=True` (hipótese: hotproduct é cross-border); ver "Hipóteses em aberto" em `docs/ARCHITECTURE.md` — se o preço da API já incluir tributos, o conector real deve marcar `False`.
+- **Task 3:** `created` do `NormalizeResult` vem de um SELECT prévio (o mesmo usado para a checagem de origem) em vez de `RETURNING (xmax = 0)` — um SELECT a menos não compensava depender de coluna de sistema. Sob corrida o pior caso é `items_new` contado 2× para o mesmo listing novo; o upsert continua correto.
+- **Task 3:** seller com `data_origin` diferente do item → listing gravado sem `seller_id` (log `seller_origin_mismatch`) em vez de falhar o item; seller não tem trigger de origem e o listing continua consistente.
+- **Task 3:** MPN só conta como identificador forte com marca, e o `RawListing` não tem campo de marca: aceito via argumento `brand` ou chave `brand` em `identifiers`. Nenhum mock traz MPN hoje; `Product.brand` fica `NULL`.
+- **Task 3:** ids fracos (`shopee_item`, `ae_product`, `mlb_catalog`, `sku`) não viram `ProductIdentifier` (são ids do anúncio, não do produto); `mlb_catalog` poderia agrupar listings do ML no futuro.
+- **Task 3:** payload bruto vai para `raw` JSONB com `Decimal` como string (o JSON vem com `parse_float=Decimal`; float violaria a restrição global e o serializer default não aceita Decimal).
+- **Task 3:** cupons só são aplicados se já existirem em `coupon` (públicos e vigentes); a descoberta não cria cupons a partir do payload (o mock do AliExpress traz `code_value` textual como "R$ 30", sem schema verificado). Consequência: no pipeline mock, `price_with_coupon` fica sempre `NULL`.
+- **Task 4:** `discover_category` recebe `now` como *callable* (`Clock`), não `datetime`, porque o run tem início e fim em instantes diferentes; o normalizador continua recebendo `datetime`.
+- **Task 4:** `marketplace.enabled` (seed cria `false`, "estado operacional") **não** é consultado pela descoberta: quem decide quais conectores rodam é o registry (feature flags de env). Senão o CLI `--once` após o seed não faria nada. Custo: dois "interruptores" com nomes parecidos; o significado de `enabled` fica para as fases de publicação/admin.
+- **Task 4:** item cujo `marketplace`/`data_origin` difere do conector que o devolveu é rejeitado (`ItemMismatch`, subclasse de `NormalizationError`) antes de normalizar — defesa extra além do trigger.
+- **Task 4:** um `CollectionRun` é criado mesmo para categorias sem itens (status `succeeded`, 0 vistos): 4 marketplaces × 19 categorias = 76 runs por ciclo, ~3.650/dia com a agenda default. A retenção não limpa `collection_run`. Custo: crescimento de tabela pequena; tratar na fase 8 (ou não criar runs vazios) se incomodar.
+- **Task 4:** o `ErrorRecorder` (hook) grava em sessão própria e marca a exceção (`_zapofertas_recorded`) para o serviço não gravá-la de novo quando ela sobe; `error_count` soma hook + erros de item + exceção não gravada.
+- **Task 5:** `due_watchlist` devolve `(WatchlistItem, código do marketplace)`, como planejado; `get_item → None` não desativa o item (pode ser transitório). Itens nunca observados (sem snapshot) vencem imediatamente.
+- **Task 6:** `history_days = (último − primeiro snapshot).days` (span coberto), não `agora − primeiro` — um único snapshot antigo não deve parecer histórico longo para a confiança da fase 4. Snapshots `available=false` não entram em nenhuma estatística.
+- **Task 7:** snapshots referenciados por `deal` nunca são apagados (FK sem cascade; auditoria do que foi curado/publicado), mas o `raw` deles é zerado. Para a Amazon (política hipotética de 1 dia) isso significa reter o preço de deals além de 1 dia — revisar ao ler os termos. Sem agregação de longo prazo ("365 dias agregados" do design §7): o mínimo histórico cobre só a janela retida.
+- **Task 8:** `build_beat_schedule` foi para `app/tasks/schedule.py` (não `app/worker.py`), e as tasks usam `shared_task` — assim agenda e tasks são importáveis/testáveis sem `Settings` válidos no import; `app.worker` só registra (`include` + `beat_schedule`).
+- **Task 8:** lock da watchlist é global (`lock:watchlist`), não por marketplace: `refresh_watchlist` processa todos os marketplaces numa chamada e já isola falhas por marketplace internamente. Retenção usa `lock:retention` (TTL 1 h).
+- **Task 8:** entradas do Beat e as tasks `discovery.category` enfileiradas pelo dispatch têm `expires` = intervalo da agenda, para não acumular fila se o worker ficar parado.
+- **Task 8:** verificado com worker real (`celery worker --pool solo` contra o compose): `discovery.category`, `discovery.watchlist` e `maintenance.retention` executaram com sucesso.
+- **Task 9:** o CLI aceita também `--log-level` (default `WARNING`, para a saída tabular não se misturar aos logs JSON) e devolve exit 2 para categoria/marketplace inexistente (erro de uso do argparse).
+
+### Saída do CLI contra o Postgres do compose (após `alembic upgrade head` + seed)
+
+Primeira execução: 12 linhas `succeeded` (3 categorias com fixture × 4 marketplaces, 5–6 itens cada) e
+`TOTAL runs=76 (vazios=64 pulados=0 falhos=0) vistos=64 novos=64 erros=0 | banco: listings=64 snapshots=64 produtos=16`.
+Segunda execução: `novos=0` em todas as linhas e `banco: listings=64 snapshots=128 produtos=16`.

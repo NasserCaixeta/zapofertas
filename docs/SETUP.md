@@ -19,6 +19,19 @@ O `.env` local nunca vai para o git.
 | `ALIEXPRESS_ENABLED` | `false` | Liga o conector real; exige `ALIEXPRESS_APP_KEY`, `ALIEXPRESS_APP_SECRET` e `ALIEXPRESS_TRACKING_ID`. |
 | `ALIEXPRESS_APP_KEY`, `ALIEXPRESS_APP_SECRET`, `ALIEXPRESS_TRACKING_ID` | vazio | Credenciais do AliExpress Open Platform + tracking ID do Portals. |
 | `AMAZON_ENABLED`, `MERCADOLIVRE_ENABLED` | `false` | Sem conector real no MVP: `true` faz a subida falhar. |
+| `USD_BRL` | `5.50` | Câmbio estático: faixa de US$ 50 do II e conversão de preços em USD. |
+| `TAX_REFERENCE_UF` | `SP` | UF de referência do ICMS (informativo; a alíquota vem de `TAX_ICMS_RATE`). |
+| `TAX_ICMS_RATE` | `0.18` | ICMS sobre compra internacional, calculado "por dentro". Em `[0, 1)`. |
+| `TAX_II_THRESHOLD_USD` | `50` | Limite (inclusivo) da faixa isenta do Remessa Conforme. |
+| `TAX_II_RATE_BELOW`, `TAX_II_RATE_ABOVE` | `0`, `0.60` | Alíquota do II até / acima do limite. |
+| `TAX_II_DEDUCTION_USD` | `20` | Dedução fixa (US$) aplicada ao II acima do limite (fontes divergem: 20 vs 30). |
+| `DISCOVERY_INTERVAL_MINUTES` | `30` | Intervalo do `discovery.dispatch` no Beat. |
+| `WATCHLIST_INTERVAL_MINUTES` | `120` | Intervalo do `discovery.watchlist` no Beat. |
+| `RETENTION_HOUR_UTC` | `4` | Hora (UTC) do `maintenance.retention` diário. |
+| `DISCOVERY_LIMIT_PER_CATEGORY` | `50` | Itens pedidos ao conector por (marketplace, categoria). |
+| `DISCOVERY_LOCK_TTL_S` | `900` | TTL do lock Redis por (marketplace, categoria) e da watchlist. |
+
+Valores decimais (câmbio, alíquotas) são lidos como `Decimal`; passe strings (`0.18`), nunca float.
 
 Variáveis usadas só fora do `Settings`:
 
@@ -74,7 +87,8 @@ uv run alembic check                                     # schema == modelos?
 
 Enums Postgres são criados e dropados explicitamente nas migrations. A migration `0002` cria o
 trigger `publication_guard`, que rejeita no banco publicação de deal mock em canal real e
-publicação em canal não autorizado. A migration `0003` adiciona:
+publicação em canal não autorizado. A migration `0004` adiciona `collection_run.category_id`.
+A migration `0003` adiciona:
 
 - guarda em `deal`: `listing_id` igual ao do snapshot e `data_origin` igual em deal, snapshot e listing;
 - guarda em `price_snapshot`: `data_origin` igual ao do listing;
@@ -90,3 +104,43 @@ uv run python -m app.catalog.seed outro.yaml
 Idempotente: categorias seguem o YAML (upsert por `slug`); marketplaces são criados com
 `enabled=false` e nunca têm `enabled` sobrescrito; políticas de retenção só são criadas se
 ausentes (7 dias de payload bruto, 365 dias de snapshots; Amazon 1 dia).
+
+## Descoberta, watchlist e retenção (fase 3)
+
+Descoberta síncrona local (sem Celery), usando os conectores do registry (mocks em `local`):
+
+```bash
+uv run alembic upgrade head && uv run python -m app.catalog.seed
+uv run python -m app.discovery.run --once                       # todos os marketplaces × categorias ativas
+uv run python -m app.discovery.run --once --marketplace shopee --category smartphones --limit 5
+```
+
+Imprime uma linha por execução com itens ou erro e um `TOTAL` com as contagens do banco. Exit 1 se
+algum run falhou. Rodar duas vezes não duplica listings (gera um novo snapshot por item). O CLI não
+usa lock: não rode junto com o worker apontando para o mesmo banco.
+
+Agenda do Celery Beat (`app/tasks/schedule.py`, configurável pelas variáveis acima):
+
+| Task | Default | O que faz |
+|---|---|---|
+| `discovery.dispatch` | a cada 30 min | enfileira um `discovery.category` por (marketplace com discover/search, categoria ativa) |
+| `discovery.category` | — | lock `lock:discover:{marketplace}:{slug}` → descoberta + normalização; lock ocupado → `locked` |
+| `discovery.watchlist` | a cada 2 h | re-consulta (`get_item`) os itens de `watchlist_item` vencidos (`interval_minutes`) |
+| `maintenance.retention` | diária, 04:00 UTC | aplica `retention_policy` |
+
+Chamar uma task manualmente com o worker rodando:
+`uv run celery -A app.worker call discovery.category --args='["shopee","placas-de-video"]'`.
+
+Acompanhar uma coleta:
+
+```sql
+SELECT id, kind, status, items_seen, items_new, error_count FROM collection_run ORDER BY id DESC LIMIT 20;
+SELECT occurred_at, operation, error_type, http_status, message FROM integration_error ORDER BY id DESC LIMIT 20;
+```
+
+Retenção (`retention_policy`, editável por SQL): `raw` vira NULL após `raw_payload_days`; snapshots
+mais antigos que `snapshot_days` são apagados, **exceto** os referenciados por `deal` (auditoria do
+que foi curado/publicado). Marketplace sem política não é tocado. Não há agregação de longo prazo:
+o mínimo histórico cobre só a janela retida.
+
+Adicionar um anúncio à watchlist: `INSERT INTO watchlist_item (listing_id, interval_minutes) VALUES (<id>, 120);`
