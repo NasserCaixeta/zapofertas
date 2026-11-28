@@ -69,7 +69,8 @@ def normalize_listing(
         )
 
     seller_id = _upsert_seller(session, raw, marketplace_id)
-    category_id = _resolve_category(session, raw.category_hint, fallback_category_slug)
+    # A categoria pedida na descoberta tem precedência sobre o palpite do conector.
+    category_id = _resolve_category(session, fallback_category_slug, raw.category_hint)
     product_id = _match_product(session, raw, category_id)
 
     values: dict[str, Any] = {
@@ -208,8 +209,9 @@ def _upsert_seller(session: Session, raw: RawListing, marketplace_id: int) -> in
     return row.id
 
 
-def _resolve_category(session: Session, hint: str | None, fallback: str | None) -> int | None:
-    for slug in (hint, fallback):
+def _resolve_category(session: Session, *slugs: str | None) -> int | None:
+    """Primeira categoria existente, na ordem dada."""
+    for slug in slugs:
         if slug:
             category_id = session.scalar(select(Category.id).where(Category.slug == slug))
             if category_id is not None:

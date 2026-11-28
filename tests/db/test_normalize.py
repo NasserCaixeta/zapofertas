@@ -123,7 +123,9 @@ def test_origin_mismatch_raises_and_keeps_listing(db_session, shopee, gpu):
     assert _count(db_session, PriceSnapshot) == 1
 
 
-def test_category_from_hint_then_fallback(db_session, shopee, gpu):
+def test_requested_category_wins_over_connector_hint(db_session, shopee, gpu):
+    # M4: a categoria pedida na descoberta (fallback_category_slug) tem precedência sobre o
+    # category_hint do conector quando ambos existem; o hint vale quando não há pedida.
     a = _norm(
         db_session,
         mk_raw(external_id="a", category_hint="nao-existe"),
@@ -134,9 +136,13 @@ def test_category_from_hint_then_fallback(db_session, shopee, gpu):
     c = _norm(
         db_session, mk_raw(external_id="c"), shopee, fallback_category_slug="ssd-armazenamento"
     )
+    d = _norm(db_session, mk_raw(external_id="d"), shopee)
+    e = _norm(db_session, mk_raw(external_id="e"), shopee, fallback_category_slug="nao-existe")
     assert db_session.get(Listing, a.listing_id).category.slug == "ssd-armazenamento"
     assert db_session.get(Listing, b.listing_id).category_id is None
-    assert db_session.get(Listing, c.listing_id).category.slug == "placas-de-video"
+    assert db_session.get(Listing, c.listing_id).category.slug == "ssd-armazenamento"
+    assert db_session.get(Listing, d.listing_id).category.slug == "placas-de-video"
+    assert db_session.get(Listing, e.listing_id).category.slug == "placas-de-video"
 
 
 def test_same_gtin_from_two_marketplaces_shares_product(db_session, shopee, aliexpress, gpu):
