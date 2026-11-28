@@ -30,7 +30,7 @@
           {
             "id": "GTIN",
             "name": "Código universal de produto",
-            "value_name": "7890000000011"
+            "value_name": "7890000000116"
           }
         ],
         "seller_id": 500000011,
@@ -62,7 +62,7 @@
           {
             "id": "GTIN",
             "name": "Código universal de produto",
-            "value_name": "7890000000012"
+            "value_name": "7890000000123"
           }
         ],
         "seller_id": 500000012,
@@ -94,7 +94,7 @@
           {
             "id": "GTIN",
             "name": "Código universal de produto",
-            "value_name": "7890000000013"
+            "value_name": "7890000000130"
           }
         ],
         "seller_id": null
@@ -125,7 +125,7 @@
           {
             "id": "GTIN",
             "name": "Código universal de produto",
-            "value_name": "7890000000014"
+            "value_name": "7890000000147"
           }
         ],
         "seller_id": 500000014,
@@ -157,7 +157,7 @@
           {
             "id": "GTIN",
             "name": "Código universal de produto",
-            "value_name": "7890000000015"
+            "value_name": "7890000000154"
           }
         ],
         "seller_id": 500000015,
@@ -189,7 +189,7 @@
           {
             "id": "GTIN",
             "name": "Código universal de produto",
-            "value_name": "7890000000016"
+            "value_name": "7890000000161"
           }
         ],
         "seller_id": 500000016,

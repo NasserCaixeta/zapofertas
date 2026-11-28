@@ -166,3 +166,16 @@ def test_aliexpress_parser_three_decimal_price():
     product["target_sale_price"] = "0.299"
     item = next(i for i in aliexpress.parse(payload) if i.external_id == str(product["product_id"]))
     assert item.price == Decimal("0.30")
+
+
+def test_aliexpress_marks_international_and_others_domestic():
+    from app.connectors.mock import AliExpressMock, ShopeeMock
+    from app.connectors.mock.base import load_fixture
+
+    ae = AliExpressMock()
+    items = ae.parser(load_fixture(ae.FIXTURE_DIR / "discover_smartphones.json"))
+    assert items and all(i.international for i in items)
+    sp = ShopeeMock()
+    items = sp.parser(load_fixture(sp.FIXTURE_DIR / "discover_smartphones.json"))
+    assert items and not any(i.international for i in items)
+    assert all(i.shipping_cost is None for i in items)

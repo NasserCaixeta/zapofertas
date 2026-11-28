@@ -45,12 +45,16 @@ class RawListing(BaseModel):
     rating_count: int | None
     sold_count: int | None
     coupon_code: str | None
+    # Frete até o CEP de referência, quando o marketplace informa (None = desconhecido).
+    shipping_cost: Decimal | None = Field(default=None, ge=0)
+    # Compra internacional (incide II/ICMS estimados no preço final).
+    international: bool = False
     identifiers: dict[str, str] = Field(default_factory=dict)
     category_hint: str | None
     data_origin: DataOrigin
     raw: dict[str, Any]
 
-    @field_validator("price", "list_price", "rating", mode="before")
+    @field_validator("price", "list_price", "rating", "shipping_cost", mode="before")
     @classmethod
     def _no_float(cls, value: Any) -> Any:
         if isinstance(value, float):

@@ -95,11 +95,11 @@ Regras (decididas):
 - Produto: identificadores fortes → procura `ProductIdentifier` existentes; achou → usa o de menor `product_id` (conflito entre produtos só é logado, sem merge) e adiciona os ids faltantes com `ON CONFLICT DO NOTHING`; não achou → cria `Product(canonical_name=title, brand=None, category_id)` + ids dentro de savepoint; se a inserção do id colidir (corrida), desfaz o savepoint e usa o produto existente. Listing recebe `product_id`.
 - Snapshot: sempre novo; `source = "mock"` se mock, senão `"api"`; `raw` = payload com `Decimal → str` (JSONB); cupom aplicado só se `raw.coupon_code` e `find_public_coupon` achar; `final_price`/`estimated_taxes` via `compute_final_price`.
 
-- [ ] **Step 1: testes de banco** (fixture `pricing` com `PricingConfig` default, marketplaces/categorias criados na transação): `test_first_run_creates_listing_seller_snapshot`; `test_second_run_updates_listing_and_appends_snapshot` (2 chamadas → 1 listing, 2 snapshots, `last_seen_at` e título atualizados, `created` True/False); `test_data_origin_propagates_to_all_rows` (mock e real); `test_origin_mismatch_raises_and_keeps_listing`; `test_category_from_hint_then_fallback`; `test_same_gtin_from_two_marketplaces_shares_product`; `test_no_strong_identifier_no_product`; `test_public_valid_coupon_sets_price_with_coupon_and_final`; `test_expired_or_private_coupon_ignored`; `test_international_listing_has_estimated_taxes`; `test_usd_converted_to_brl`; `test_unknown_currency_rejected`; `test_raw_payload_stored_without_float`. Parser: `test_aliexpress_marks_international`.
-- [ ] **Step 2:** `TEST_DATABASE_URL=… uv run pytest tests/db/test_normalize.py tests/connectors -q` → FAIL.
-- [ ] **Step 3:** implementar.
-- [ ] **Step 4:** PASS + suíte completa com banco + ruff.
-- [ ] **Step 5:** commit `feat(catalog): normalização e persistência de RawListing com histórico append-only`.
+- [x] **Step 1: testes de banco** (fixture `pricing` com `PricingConfig` default, marketplaces/categorias criados na transação): `test_first_run_creates_listing_seller_snapshot`; `test_second_run_updates_listing_and_appends_snapshot` (2 chamadas → 1 listing, 2 snapshots, `last_seen_at` e título atualizados, `created` True/False); `test_data_origin_propagates_to_all_rows` (mock e real); `test_origin_mismatch_raises_and_keeps_listing`; `test_category_from_hint_then_fallback`; `test_same_gtin_from_two_marketplaces_shares_product`; `test_no_strong_identifier_no_product`; `test_public_valid_coupon_sets_price_with_coupon_and_final`; `test_expired_or_private_coupon_ignored`; `test_international_listing_has_estimated_taxes`; `test_usd_converted_to_brl`; `test_unknown_currency_rejected`; `test_raw_payload_stored_without_float`. Parser: `test_aliexpress_marks_international`.
+- [x] **Step 2:** `TEST_DATABASE_URL=… uv run pytest tests/db/test_normalize.py tests/connectors -q` → FAIL.
+- [x] **Step 3:** implementar.
+- [x] **Step 4:** PASS + suíte completa com banco + ruff.
+- [x] **Step 5:** commit `feat(catalog): normalização e persistência de RawListing com histórico append-only`.
 
 ### Task 4: Serviço de discovery com CollectionRun, IntegrationError e isolamento
 

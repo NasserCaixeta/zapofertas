@@ -54,6 +54,9 @@ def _fields(p: dict[str, Any]) -> dict[str, Any] | None:
         "coupon_code": to_str(dig(p, "promo_code_info", "promo_code")),
         "identifiers": {"ae_product": product_id},
         "category_hint": None,
+        # Hipótese: hotproduct lista ofertas cross-border; o conector real (fase 7) deve
+        # decidir pelo país de envio do payload.
+        "international": True,
     }
 
 
