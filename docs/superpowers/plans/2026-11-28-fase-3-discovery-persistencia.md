@@ -147,9 +147,9 @@ Regras: sem `DISCOVER_DEALS` nem `SEARCH` → `skipped`, sem run. Marketplace se
 - Produces: `PriceStats(listing_id: int, snapshot_count: int, history_days: int, first_observed_at: datetime | None, last_observed_at: datetime | None, min_price: Decimal | None, median_30d: Decimal | None, median_90d: Decimal | None)` e `price_stats(session, listing_id: int, *, now: datetime, until: datetime | None = None) -> PriceStats`.
 - Regras: preço comparável = `COALESCE(final_price, price)`; só snapshots `available = true`; `until` (exclusivo) permite à fase 4 comparar o snapshot atual contra o histórico anterior a ele; `history_days = (last − first).days`; medianas calculadas em Python com `Decimal` (`statistics.median`), quantizadas; `min_price` sobre todo o histórico retido.
 
-- [ ] **Step 1: testes**: `test_no_history_returns_empty_stats` (count 0, tudo None, days 0); `test_min_and_medians_with_history` (snapshots em −100, −60, −20, −10, −1 dias); `test_final_price_preferred_over_price`; `test_unavailable_snapshots_ignored`; `test_until_excludes_current_snapshot`; `test_median_even_count_is_mean_of_middle`.
-- [ ] **Step 2–4:** FAIL → implementar → PASS + ruff.
-- [ ] **Step 5:** commit `feat(pricing): estatísticas de histórico de preço por listing`.
+- [x] **Step 1: testes**: `test_no_history_returns_empty_stats` (count 0, tudo None, days 0); `test_min_and_medians_with_history` (snapshots em −100, −60, −20, −10, −1 dias); `test_final_price_preferred_over_price`; `test_unavailable_snapshots_ignored`; `test_until_excludes_current_snapshot`; `test_median_even_count_is_mean_of_middle`.
+- [x] **Step 2–4:** FAIL → implementar → PASS + ruff.
+- [x] **Step 5:** commit `feat(pricing): estatísticas de histórico de preço por listing`.
 
 ### Task 7: Retenção
 
