@@ -29,7 +29,8 @@ O `.env` local nunca vai para o git.
 | `WATCHLIST_INTERVAL_MINUTES` | `120` | Intervalo do `discovery.watchlist` no Beat. |
 | `RETENTION_HOUR_UTC` | `4` | Hora (UTC) do `maintenance.retention` diário. |
 | `DISCOVERY_LIMIT_PER_CATEGORY` | `50` | Itens pedidos ao conector por (marketplace, categoria). |
-| `DISCOVERY_LOCK_TTL_S` | `900` | TTL do lock Redis por (marketplace, categoria) e da watchlist. |
+| `DISCOVERY_LOCK_TTL_S` | `900` | TTL do lock Redis por (marketplace, categoria). `discovery.category` tem `soft_time_limit` = TTL − 60 s e `time_limit` = TTL − 30 s. |
+| `WATCHLIST_LOCK_TTL_S` | `3600` | TTL do lock da watchlist (mesmas folgas de time limit). Retenção: TTL fixo de 1 h. |
 
 Valores decimais (câmbio, alíquotas) são lidos como `Decimal`; passe strings (`0.18`), nunca float.
 

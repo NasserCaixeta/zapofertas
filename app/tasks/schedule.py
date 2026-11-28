@@ -27,3 +27,27 @@ def build_beat_schedule(settings: Settings) -> dict[str, dict[str, Any]]:
             "schedule": crontab(hour=settings.retention_hour_utc, minute=0),
         },
     }
+
+
+# Folgas abaixo do TTL do lock: a task é interrompida (soft → SoftTimeLimitExceeded,
+# depois kill) antes de o lock expirar, para outro worker nunca rodar o mesmo trabalho
+# em paralelo com uma execução ainda viva.
+SOFT_LIMIT_MARGIN_S = 60
+HARD_LIMIT_MARGIN_S = 30
+
+
+def _limits(lock_ttl_s: int) -> dict[str, int]:
+    return {
+        "soft_time_limit": lock_ttl_s - SOFT_LIMIT_MARGIN_S,
+        "time_limit": lock_ttl_s - HARD_LIMIT_MARGIN_S,
+    }
+
+
+def build_task_annotations(settings: Settings) -> dict[str, dict[str, int]]:
+    from app.tasks.maintenance import RETENTION_LOCK_TTL_S
+
+    return {
+        "discovery.category": _limits(settings.discovery_lock_ttl_s),
+        "discovery.watchlist": _limits(settings.watchlist_lock_ttl_s),
+        "maintenance.retention": _limits(RETENTION_LOCK_TTL_S),
+    }

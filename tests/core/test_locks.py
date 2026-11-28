@@ -37,3 +37,29 @@ def test_lock_released_on_exception():
     except RuntimeError:
         pass
     assert not r.exists("lock:z")
+
+
+class _BrokenRelease(fakeredis.FakeRedis):
+    def eval(self, *args, **kwargs):
+        raise ConnectionError("redis caiu")
+
+
+def _held():
+    with redis_lock(_BrokenRelease(), "lock:w", 60) as ok:
+        assert ok
+        return "resultado"
+
+
+def test_release_failure_does_not_mask_result():
+    from structlog.testing import capture_logs
+
+    with capture_logs() as logs:
+        assert _held() == "resultado"
+    assert any(e["event"] == "lock_release_failed" for e in logs)
+
+
+def test_release_failure_does_not_mask_task_exception():
+    import pytest
+
+    with pytest.raises(ValueError, match="da task"), redis_lock(_BrokenRelease(), "lock:v", 60):
+        raise ValueError("erro da task")

@@ -66,7 +66,8 @@ class Settings(BaseSettings):
     watchlist_interval_minutes: int = Field(default=120, ge=1)
     retention_hour_utc: int = Field(default=4, ge=0, le=23)
     discovery_limit_per_category: int = Field(default=50, ge=1)
-    discovery_lock_ttl_s: int = Field(default=900, ge=30)
+    discovery_lock_ttl_s: int = Field(default=900, ge=120)
+    watchlist_lock_ttl_s: int = Field(default=3600, ge=120)
 
     @field_validator("log_level", mode="before")
     @classmethod

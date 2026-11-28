@@ -147,3 +147,45 @@ def test_worker_registers_tasks_and_schedule(base_env):
     } <= set(celery_app.tasks)
     assert "discovery-dispatch" in celery_app.conf.beat_schedule
     get_settings.cache_clear()
+
+
+def test_watchlist_lock_ttl_setting(fake_deps, monkeypatch):
+    seen = {}
+
+    @contextmanager
+    def spy_lock(redis, key, ttl_s):
+        seen[key] = ttl_s
+        yield True
+
+    monkeypatch.setattr(discovery_tasks, "redis_lock", spy_lock)
+    monkeypatch.setattr(discovery_tasks, "refresh_watchlist", lambda *a, **k: [])
+    discovery_tasks.refresh_watchlist_task.run()
+    assert seen == {"lock:watchlist": fake_deps.settings.watchlist_lock_ttl_s}
+    assert fake_deps.settings.watchlist_lock_ttl_s == 3600
+
+
+def test_soft_time_limits_below_lock_ttls(base_env):
+    from app.core.config import Settings
+    from app.tasks.maintenance import RETENTION_LOCK_TTL_S
+    from app.tasks.schedule import build_task_annotations
+
+    s = Settings()
+    ann = build_task_annotations(s)
+    for name, ttl in [
+        ("discovery.category", s.discovery_lock_ttl_s),
+        ("discovery.watchlist", s.watchlist_lock_ttl_s),
+        ("maintenance.retention", RETENTION_LOCK_TTL_S),
+    ]:
+        assert ann[name]["soft_time_limit"] < ann[name]["time_limit"] < ttl
+
+
+def test_worker_applies_time_limits(base_env):
+    from app.core.config import get_settings
+
+    get_settings.cache_clear()
+    from app.worker import celery_app
+
+    celery_app.loader.import_default_modules()
+    task = celery_app.tasks["discovery.category"]
+    assert task.soft_time_limit is not None and task.soft_time_limit < 900
+    get_settings.cache_clear()

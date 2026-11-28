@@ -60,7 +60,7 @@ def dispatch() -> int:
 @shared_task(name="discovery.watchlist")
 def refresh_watchlist_task() -> list[dict[str, Any]]:
     d = deps()
-    with redis_lock(d.redis, "lock:watchlist", d.settings.discovery_lock_ttl_s) as acquired:
+    with redis_lock(d.redis, "lock:watchlist", d.settings.watchlist_lock_ttl_s) as acquired:
         if not acquired:
             log.info("watchlist_locked")
             return [{"status": "locked"}]

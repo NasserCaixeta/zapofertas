@@ -4,7 +4,10 @@ import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
 
+import structlog
 from redis import Redis
+
+log = structlog.get_logger(__name__)
 
 # Apaga a chave só se o valor ainda for o token de quem adquiriu (evita liberar o
 # lock de outro processo depois que o TTL do nosso expirou).
@@ -25,4 +28,7 @@ def redis_lock(redis: Redis, key: str, ttl_s: int) -> Iterator[bool]:
         yield acquired
     finally:
         if acquired:
-            redis.eval(_RELEASE_SCRIPT, 1, key, token)
+            try:
+                redis.eval(_RELEASE_SCRIPT, 1, key, token)
+            except Exception:  # não mascara o resultado/exceção do bloco; o TTL libera
+                log.warning("lock_release_failed", key=key, exc_info=True)

@@ -8,7 +8,7 @@ from celery.signals import before_task_publish, setup_logging, task_prerun
 
 from app.core.config import get_settings
 from app.core.logging import bind_correlation_id, configure_logging, correlation_id
-from app.tasks.schedule import build_beat_schedule
+from app.tasks.schedule import build_beat_schedule, build_task_annotations
 
 _settings = get_settings()
 
@@ -26,6 +26,7 @@ celery_app.conf.update(
     enable_utc=True,
     broker_connection_retry_on_startup=True,
     beat_schedule=build_beat_schedule(_settings),
+    task_annotations=build_task_annotations(_settings),
 )
 
 
