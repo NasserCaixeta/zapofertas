@@ -48,11 +48,11 @@
 
 Algoritmo de impostos (decidido; documentar no docstring): valor aduaneiro = base + frete; `usd = valor / usd_brl`; `II = valor × rate_below` se `usd ≤ threshold`, senão `max(0, valor × rate_above − deduction_usd × usd_brl)`; ICMS "por dentro": `ICMS = (valor + II) × icms / (1 − icms)`; `taxes = II + ICMS`, quantizado.
 
-- [ ] **Step 1: testes que falham** — `test_domestic_final_price_is_price_plus_shipping` (100.00 + frete 15.00 → 115.00, taxes None); `test_coupon_price_replaces_price`; `test_unknown_shipping_is_not_added`; `test_international_below_threshold_only_icms` (valor 200.00, usd_brl 5.50 → II 0, ICMS = 200×0.18/0.82 = 43.90, final 243.90); `test_international_above_threshold_ii_with_deduction` (valor 550.00 = US$100 → II = 330.00 − 110.00 = 220.00; ICMS = 770×0.18/0.82 = 169.02; taxes 389.02; final 939.02); `test_threshold_is_inclusive` (exatamente US$50 → II 0); `test_rates_come_from_config` (icms 0.20 muda o resultado); `test_settings_pricing_defaults` e `test_settings_rejects_rate_ge_1` em `tests/core/test_config.py`.
-- [ ] **Step 2:** `uv run pytest tests/pricing tests/core/test_config.py -q` → FAIL (ImportError / atributo inexistente).
-- [ ] **Step 3:** implementar Settings + `final_price.py`; `.env.example` lista as novas variáveis.
-- [ ] **Step 4:** mesmo comando → PASS; `uv run ruff check . && uv run ruff format --check .` limpos.
-- [ ] **Step 5:** commit `feat(pricing): config de impostos/agenda e cálculo de preço final`.
+- [x] **Step 1: testes que falham** — `test_domestic_final_price_is_price_plus_shipping` (100.00 + frete 15.00 → 115.00, taxes None); `test_coupon_price_replaces_price`; `test_unknown_shipping_is_not_added`; `test_international_below_threshold_only_icms` (valor 200.00, usd_brl 5.50 → II 0, ICMS = 200×0.18/0.82 = 43.90, final 243.90); `test_international_above_threshold_ii_with_deduction` (valor 550.00 = US$100 → II = 330.00 − 110.00 = 220.00; ICMS = 770×0.18/0.82 = 169.02; taxes 389.02; final 939.02); `test_threshold_is_inclusive` (exatamente US$50 → II 0); `test_rates_come_from_config` (icms 0.20 muda o resultado); `test_settings_pricing_defaults` e `test_settings_rejects_rate_ge_1` em `tests/core/test_config.py`.
+- [x] **Step 2:** `uv run pytest tests/pricing tests/core/test_config.py -q` → FAIL (ImportError / atributo inexistente).
+- [x] **Step 3:** implementar Settings + `final_price.py`; `.env.example` lista as novas variáveis.
+- [x] **Step 4:** mesmo comando → PASS; `uv run ruff check . && uv run ruff format --check .` limpos.
+- [x] **Step 5:** commit `feat(pricing): config de impostos/agenda e cálculo de preço final`.
 
 ### Task 2: Normalização de identificadores fortes
 

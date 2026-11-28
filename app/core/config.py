@@ -1,9 +1,17 @@
 """Configuração da aplicação, validada na subida (pydantic-settings)."""
 
+from decimal import Decimal
 from functools import lru_cache
 from typing import Literal, Self
 
-from pydantic import PostgresDsn, RedisDsn, SecretStr, field_validator, model_validator
+from pydantic import (
+    Field,
+    PostgresDsn,
+    RedisDsn,
+    SecretStr,
+    field_validator,
+    model_validator,
+)
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 MarketplaceCode = Literal["shopee", "aliexpress", "amazon", "mercadolivre"]
@@ -44,9 +52,45 @@ class Settings(BaseSettings):
     amazon_enabled: bool = False
     mercadolivre_enabled: bool = False
 
+    # Preço final internacional (design §8). Hipóteses documentadas em docs/SETUP.md.
+    usd_brl: Decimal = Field(default=Decimal("5.50"), gt=0)
+    tax_reference_uf: str = Field(default="SP", min_length=2, max_length=2)
+    tax_icms_rate: Decimal = Field(default=Decimal("0.18"), ge=0, lt=1)
+    tax_ii_threshold_usd: Decimal = Field(default=Decimal("50"), ge=0)
+    tax_ii_rate_below: Decimal = Field(default=Decimal("0"), ge=0, lt=1)
+    tax_ii_rate_above: Decimal = Field(default=Decimal("0.60"), ge=0, lt=1)
+    tax_ii_deduction_usd: Decimal = Field(default=Decimal("20"), ge=0)
+
+    # Agenda (Celery Beat) e limites da descoberta (design §13).
+    discovery_interval_minutes: int = Field(default=30, ge=1)
+    watchlist_interval_minutes: int = Field(default=120, ge=1)
+    retention_hour_utc: int = Field(default=4, ge=0, le=23)
+    discovery_limit_per_category: int = Field(default=50, ge=1)
+    discovery_lock_ttl_s: int = Field(default=900, ge=30)
+
     @field_validator("log_level", mode="before")
     @classmethod
     def _upper_log_level(cls, value: object) -> object:
+        return value.strip().upper() if isinstance(value, str) else value
+
+    @field_validator(
+        "usd_brl",
+        "tax_icms_rate",
+        "tax_ii_threshold_usd",
+        "tax_ii_rate_below",
+        "tax_ii_rate_above",
+        "tax_ii_deduction_usd",
+        mode="before",
+    )
+    @classmethod
+    def _no_float(cls, value: object) -> object:
+        if isinstance(value, float):
+            raise ValueError("float não é aceito para valores decimais; use string")
+        return value
+
+    @field_validator("tax_reference_uf", mode="before")
+    @classmethod
+    def _upper_uf(cls, value: object) -> object:
         return value.strip().upper() if isinstance(value, str) else value
 
     @model_validator(mode="after")
