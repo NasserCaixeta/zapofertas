@@ -169,3 +169,53 @@ def test_discover_all_uses_active_categories(db_session, session_factory, shopee
 def test_migration_0004_adds_category_id(db_session):
     cols = {c["name"] for c in inspect(db_session.connection()).get_columns("collection_run")}
     assert "category_id" in cols
+
+
+class _Orig(Exception):
+    def __init__(self, sqlstate):
+        super().__init__(sqlstate)
+        self.sqlstate = sqlstate
+
+
+def _flaky_normalize(monkeypatch, failures: int, sqlstate: str = "40P01"):
+    from sqlalchemy.exc import OperationalError
+
+    from app.discovery import service
+
+    real = service.normalize_listing
+    calls = {"n": 0}
+
+    def flaky(*args, **kwargs):
+        calls["n"] += 1
+        if calls["n"] <= failures:
+            raise OperationalError("INSERT ...", {}, _Orig(sqlstate))
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(service, "normalize_listing", flaky)
+    monkeypatch.setattr(service.time, "sleep", lambda _s: None)
+    return calls
+
+
+def test_transient_db_error_is_retried(db_session, session_factory, shopee, gpu_row, monkeypatch):
+    calls = _flaky_normalize(monkeypatch, failures=2)
+    summary = _run(session_factory, Stub(items=[mk_raw()]))
+    assert (summary.status, summary.items_new, summary.error_count) == ("succeeded", 1, 0)
+    assert calls["n"] == 3 and _count(db_session, IntegrationError) == 0
+
+
+def test_transient_error_exhausted_is_recorded(
+    db_session, session_factory, shopee, gpu_row, monkeypatch
+):
+    _flaky_normalize(monkeypatch, failures=3)
+    summary = _run(session_factory, Stub(items=[mk_raw(external_id="x"), mk_raw(external_id="y")]))
+    assert (summary.status, summary.items_new, summary.error_count) == ("partial", 1, 1)
+    err = db_session.scalars(select(IntegrationError)).one()
+    assert err.error_type == "OperationalError" and err.context["attempts"] == 3
+
+
+def test_non_transient_db_error_not_retried(
+    db_session, session_factory, shopee, gpu_row, monkeypatch
+):
+    calls = _flaky_normalize(monkeypatch, failures=1, sqlstate="23514")
+    summary = _run(session_factory, Stub(items=[mk_raw()]))
+    assert summary.status == "failed" and calls["n"] == 1

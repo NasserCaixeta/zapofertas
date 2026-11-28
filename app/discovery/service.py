@@ -5,14 +5,15 @@ Cada chamada de `discover_category` é isolada: cria seu `CollectionRun` (commit
 e contadores. Nenhuma exceção capturável escapa; falhas viram `IntegrationError`.
 """
 
+import time
 from collections.abc import Callable, Mapping
 from dataclasses import asdict, dataclass
 from datetime import datetime
 from typing import Any, Literal
 
 import structlog
-from sqlalchemy import select
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy import select, text
+from sqlalchemy.exc import DBAPIError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.catalog.models import Category, Marketplace
@@ -35,6 +36,11 @@ RunStatus = Literal["succeeded", "partial", "failed", "skipped"]
 SessionFactory = Callable[[], Session]
 Clock = Callable[[], datetime]
 DISCOVER_CAPABILITIES = frozenset({Capability.DISCOVER_DEALS, Capability.SEARCH})
+# deadlock_detected, serialization_failure, lock_not_available (lock_timeout)
+TRANSIENT_SQLSTATES = frozenset({"40P01", "40001", "55P03"})
+ITEM_MAX_ATTEMPTS = 3
+ITEM_RETRY_BACKOFF_S = 0.05
+LOCK_TIMEOUT = "5s"
 
 
 @dataclass(frozen=True)
@@ -148,6 +154,13 @@ def check_item(connector: MarketplaceConnector, raw: RawListing) -> None:
         )
 
 
+def is_transient_db_error(exc: BaseException) -> bool:
+    """Deadlock, falha de serialização ou `lock_timeout`: vale tentar o item de novo."""
+    return isinstance(exc, DBAPIError) and (
+        getattr(exc.orig, "sqlstate", None) in TRANSIENT_SQLSTATES
+    )
+
+
 def persist_items(
     session_factory: SessionFactory,
     connector: MarketplaceConnector,
@@ -160,13 +173,20 @@ def persist_items(
     now: datetime,
     operation: str,
     fallback_category_slug: str | None = None,
+    sleep: Callable[[float], None] = time.sleep,
 ) -> None:
-    """Normaliza cada item em savepoint próprio; erro de item vira `IntegrationError`."""
+    """Uma transação por item (commit por item), com retry de erros transitórios.
+
+    Transações curtas evitam deadlock entre lotes concorrentes que tocam os mesmos
+    listings/identificadores em ordens diferentes; os contadores só somam o que foi
+    efetivamente commitado. Erro de item vira `IntegrationError`.
+    """
     with session_factory() as session:
         for raw in raws:
             counters.seen += 1
-            try:
-                with session.begin_nested():
+            for attempt in range(1, ITEM_MAX_ATTEMPTS + 1):
+                try:
+                    session.execute(text(f"SET LOCAL lock_timeout = '{LOCK_TIMEOUT}'"))
                     check_item(connector, raw)
                     result = normalize_listing(
                         session,
@@ -177,19 +197,32 @@ def persist_items(
                         collection_run_id=run_id,
                         fallback_category_slug=fallback_category_slug,
                     )
-                counters.saved += 1
-                counters.new += int(result.created)
-            except (NormalizationError, SQLAlchemyError, ValueError) as exc:
-                counters.errors += 1
-                record_integration_error(
-                    session,
-                    marketplace_id=marketplace_id,
-                    collection_run_id=run_id,
-                    exc=exc,
-                    operation=operation,
-                    context={"external_id": raw.external_id},
-                )
-        session.commit()
+                    session.commit()
+                    counters.saved += 1
+                    counters.new += int(result.created)
+                    break
+                except (NormalizationError, SQLAlchemyError, ValueError) as exc:
+                    session.rollback()
+                    if is_transient_db_error(exc) and attempt < ITEM_MAX_ATTEMPTS:
+                        log.info(
+                            "item_retry",
+                            external_id=raw.external_id,
+                            attempt=attempt,
+                            sqlstate=getattr(getattr(exc, "orig", None), "sqlstate", None),
+                        )
+                        sleep(ITEM_RETRY_BACKOFF_S * attempt)
+                        continue
+                    counters.errors += 1
+                    record_integration_error(
+                        session,
+                        marketplace_id=marketplace_id,
+                        collection_run_id=run_id,
+                        exc=exc,
+                        operation=operation,
+                        context={"external_id": raw.external_id, "attempts": attempt},
+                    )
+                    session.commit()
+                    break
 
 
 def discover_category(

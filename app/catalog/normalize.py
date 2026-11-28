@@ -11,7 +11,7 @@ from decimal import Decimal
 from typing import Any
 
 import structlog
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import and_, func, literal_column, or_, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
@@ -87,7 +87,7 @@ def normalize_listing(
     }
     stmt = pg_insert(Listing).values(**values)
     excluded = stmt.excluded
-    listing_id = session.execute(
+    listing_id, inserted = session.execute(
         stmt.on_conflict_do_update(
             index_elements=[Listing.marketplace_id, Listing.external_id],
             set_={
@@ -99,8 +99,8 @@ def normalize_listing(
                 "category_id": func.coalesce(excluded.category_id, Listing.category_id),
                 "last_seen_at": excluded.last_seen_at,
             },
-        ).returning(Listing.id)
-    ).scalar_one()
+        ).returning(Listing.id, literal_column("(xmax = 0)"))
+    ).one()
 
     price_with_coupon = None
     if raw.coupon_code:
@@ -146,7 +146,7 @@ def normalize_listing(
         listing_id=listing_id,
         snapshot_id=snapshot.id,
         product_id=product_id,
-        created=existing is None,
+        created=bool(inserted),  # xmax = 0 → linha inserida (não atualizada) por este upsert
     )
 
 
