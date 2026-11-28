@@ -3,11 +3,14 @@
 from datetime import datetime
 from decimal import Decimal
 
+import structlog
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.curation.models import Coupon
-from app.pricing.final_price import CENT, quantize_money
+from app.pricing.final_price import quantize_money
+
+log = structlog.get_logger(__name__)
 
 
 def find_public_coupon(
@@ -34,10 +37,30 @@ def apply_coupon(price: Decimal, coupon: Coupon) -> Decimal | None:
     """Preço com cupom, ou `None` se o cupom não se aplica (pedido mínimo, sem desconto)."""
     if coupon.min_order is not None and price < coupon.min_order:
         return None
-    if coupon.discount_value is not None and coupon.discount_value > 0:
-        discounted = price - coupon.discount_value
-    elif coupon.discount_pct is not None and coupon.discount_pct > 0:
-        discounted = price * (1 - coupon.discount_pct / 100)
+    value, pct = coupon.discount_value, coupon.discount_pct
+    if (value is not None and value < 0) or (pct is not None and not 0 <= pct <= 100):
+        return _invalid(coupon, price, "desconto fora da faixa")
+    if value is not None and value > 0:
+        discounted = price - value
+    elif pct is not None and pct > 0:
+        discounted = price * (1 - pct / 100)
     else:
         return None
-    return max(quantize_money(discounted), CENT)
+    discounted = quantize_money(discounted)
+    if discounted <= 0:
+        return _invalid(coupon, price, "cupom zeraria o preço")
+    return discounted
+
+
+def _invalid(coupon: Coupon, price: Decimal, reason: str) -> None:
+    """Cupom inconsistente não é aplicado (melhor perder o desconto que publicar R$ 0,01)."""
+    log.warning(
+        "coupon_invalid",
+        coupon_id=coupon.id,
+        code=coupon.code,
+        price=str(price),
+        discount_value=str(coupon.discount_value),
+        discount_pct=str(coupon.discount_pct),
+        reason=reason,
+    )
+    return None

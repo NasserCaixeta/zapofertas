@@ -4,7 +4,17 @@ from datetime import datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import ARRAY, ForeignKey, Numeric, SmallInteger, String, Text, func, text
+from sqlalchemy import (
+    ARRAY,
+    CheckConstraint,
+    ForeignKey,
+    Numeric,
+    SmallInteger,
+    String,
+    Text,
+    func,
+    text,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.models_base import Base, data_origin_enum, deal_status_enum
@@ -16,6 +26,11 @@ if TYPE_CHECKING:
 
 class Coupon(Base):
     __tablename__ = "coupon"
+    __table_args__ = (
+        CheckConstraint("discount_pct BETWEEN 0 AND 100", name="discount_pct_range"),
+        CheckConstraint("discount_value >= 0", name="discount_value_non_negative"),
+        CheckConstraint("min_order >= 0", name="min_order_non_negative"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     marketplace_id: Mapped[int] = mapped_column(ForeignKey("marketplace.id"))
