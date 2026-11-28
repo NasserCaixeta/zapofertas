@@ -1,0 +1,107 @@
+"""Correções pós-revisão da fase 4: cenários que davam `approved` indevidamente."""
+
+from datetime import timedelta
+from decimal import Decimal
+
+import pytest
+
+from app.catalog.models import Product
+from app.curation.config import load_scoring_config
+from app.curation.service import evaluate_snapshot
+from tests.db.curation_helpers import NOW, mk_category, mk_history, mk_listing, mk_snapshot
+
+CFG = load_scoring_config()
+
+
+def evaluate(db_session, snapshot, *, now=NOW, app_env="production", config=CFG):
+    return evaluate_snapshot(db_session, snapshot.id, config=config, now=now, app_env=app_env)
+
+
+@pytest.fixture
+def gpu(db_session):
+    return mk_category(db_session)
+
+
+def with_peers(db_session, marketplace, category, listing, prices, *, data_origin="real"):
+    """Põe `listing` num produto com outros listings cotados a `prices` há 1 h."""
+    product = Product(canonical_name="produto")
+    db_session.add(product)
+    db_session.flush()
+    listing.product_id = product.id
+    for i, price in enumerate(prices):
+        peer = mk_listing(
+            db_session, marketplace, category, f"PEER{i}", product=product, data_origin=data_origin
+        )
+        mk_snapshot(db_session, peer, price, at=NOW - timedelta(hours=1))
+    db_session.flush()
+    return product
+
+
+# --- C1: desconto suspeito (preço errado com histórico bom) --------------------
+
+
+def test_c1_ninety_percent_drop_is_not_approved(db_session, shopee, gpu):
+    listing = mk_listing(db_session, shopee, gpu, title="Placa de Vídeo RTX 4090 24GB")
+    mk_history(db_session, listing, "12000.00")
+    snap = mk_snapshot(db_session, listing, "1200.00")
+
+    decision = evaluate(db_session, snap)
+
+    assert decision.status == "review"
+    assert "suspicious_discount" in decision.reasons
+
+
+def test_c1_far_below_peers_is_not_approved(db_session, shopee, gpu):
+    listing = mk_listing(db_session, shopee, gpu)
+    mk_history(db_session, listing, "1000.00")
+    with_peers(db_session, shopee, gpu, listing, ["2000.00", "2100.00"])
+    snap = mk_snapshot(db_session, listing, "700.00")  # 30% de desconto, mas < 0.40 × 2050
+
+    decision = evaluate(db_session, snap)
+
+    assert decision.status == "review"
+    assert "suspicious_discount" in decision.reasons
+
+
+def test_c1_category_override_of_max_discount(db_session, shopee):
+    cat = mk_category(db_session, scoring={"max_auto_discount_pct": "0.20"})
+    listing = mk_listing(db_session, shopee, cat)
+    mk_history(db_session, listing, "1000.00")
+    snap = mk_snapshot(db_session, listing, "700.00")
+
+    assert "suspicious_discount" in evaluate(db_session, snap).reasons
+
+
+def test_c1_normal_drop_still_approved(db_session, shopee, gpu):
+    listing = mk_listing(db_session, shopee, gpu)
+    mk_history(db_session, listing, "1000.00")
+    snap = mk_snapshot(db_session, listing, "700.00")
+
+    assert evaluate(db_session, snap).status == "approved"
+
+
+# --- I1: mais caro que a mediana dos pares ------------------------------------
+
+
+def test_i1_above_peer_median_is_not_approved(db_session, shopee, gpu):
+    listing = mk_listing(db_session, shopee, gpu)
+    mk_history(db_session, listing, "2000.00")
+    with_peers(db_session, shopee, gpu, listing, ["900.00", "900.00", "900.00"])
+    snap = mk_snapshot(db_session, listing, "1000.00")
+
+    decision = evaluate(db_session, snap)
+
+    assert decision.status == "review"
+    assert "above_peer_median" in decision.reasons
+
+
+def test_i1_at_or_below_peer_median_can_be_approved(db_session, shopee, gpu):
+    listing = mk_listing(db_session, shopee, gpu)
+    mk_history(db_session, listing, "1000.00")
+    with_peers(db_session, shopee, gpu, listing, ["700.00", "800.00"])
+    snap = mk_snapshot(db_session, listing, "700.00")
+
+    decision = evaluate(db_session, snap)
+
+    assert decision.status == "approved", decision
+    assert decision.confidence == Decimal("1.00")

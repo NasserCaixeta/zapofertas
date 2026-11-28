@@ -113,6 +113,13 @@ class GateParams(_Model):
     accessory_blocklist: list[str] = Field(default_factory=list)
 
 
+class ApprovalBlockerParams(_Model):
+    # Desconto acima disto sobre a referência própria (menor mediana 30/90d) = suspeito.
+    max_auto_discount_pct: UnitDecimal
+    # Com pares: preço abaixo de `min_peer_ratio × mediana dos pares` = suspeito.
+    min_peer_ratio: UnitDecimal
+
+
 class DiscountParams(_Model):
     full_discount: Decimal = Field(gt=0, le=1)
     list_price_cap: UnitDecimal
@@ -204,6 +211,7 @@ class ConfidenceParams(_Model):
 
 class CategoryOverride(_Model):
     relevance: Decimal | None = Field(default=None, ge=0, le=1)
+    max_auto_discount_pct: Decimal | None = Field(default=None, ge=0, le=1)
     rating_prior_mean: Decimal | None = Field(default=None, ge=0, le=5)
     weights: dict[str, int] | None = None
 
@@ -218,12 +226,14 @@ class CategoryRules:
     rating_prior_mean: Decimal
     min_sane_price: Decimal
     accessory_terms: tuple[str, ...]
+    max_auto_discount_pct: Decimal
 
 
 class ScoringConfig(_Model):
     version: str = Field(min_length=1, max_length=32)
     thresholds: Thresholds
     gates: GateParams
+    approval_blockers: ApprovalBlockerParams
     weights: dict[str, int]
     components: ComponentParams
     confidence: ConfidenceParams
@@ -263,7 +273,10 @@ class ScoringConfig(_Model):
         weights = dict(self.weights)
         relevance = self.components.category_relevance.default
         prior = self.components.rating.prior_mean
+        max_discount = self.approval_blockers.max_auto_discount_pct
         for override in (file_override, db_override):
+            if override.max_auto_discount_pct is not None:
+                max_discount = override.max_auto_discount_pct
             if override.weights:
                 weights.update(override.weights)
             if override.relevance is not None:
@@ -293,6 +306,7 @@ class ScoringConfig(_Model):
             rating_prior_mean=prior,
             min_sane_price=min_sane if min_sane is not None else self.gates.default_min_sane_price,
             accessory_terms=normalized,
+            max_auto_discount_pct=max_discount,
         )
 
 

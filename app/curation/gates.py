@@ -12,6 +12,7 @@ frete → não rejeita; reduz a confiança (completude) e o componente de frete.
 import re
 from datetime import datetime, timedelta
 from functools import lru_cache
+from statistics import median
 
 from app.curation.config import CategoryRules, ScoringConfig, normalize_text
 from app.curation.facts import SnapshotFacts
@@ -65,3 +66,27 @@ def check_gates(
     if facts.international and facts.shipping_cost is None:
         found.add(Reason.SHIPPING_UNKNOWN_INTERNATIONAL)
     return [r for r in Reason if r in found]
+
+
+def check_approval_blockers(
+    facts: SnapshotFacts, rules: CategoryRules, cfg: ScoringConfig
+) -> list[Reason]:
+    """Sinais que impedem `approved` (deal vai para `review`), mas nunca rejeitam sozinhos.
+
+    - `suspicious_discount`: desconto sobre a referência própria (menor mediana 30/90d
+      anterior) acima de `max_auto_discount_pct`, ou preço abaixo de `min_peer_ratio` ×
+      mediana dos pares — o perfil de um preço errado, que precisa de olho humano;
+    - `above_peer_median`: há pares e o preço final é maior que a mediana deles.
+    """
+    p = facts.comparable_price
+    found: list[Reason] = []
+    medians = [m for m in (facts.history.median_30d, facts.history.median_90d) if m]
+    peer_median = median(facts.peer_prices) if facts.peer_prices else None
+    suspicious = bool(medians) and (min(medians) - p) / min(medians) > rules.max_auto_discount_pct
+    if peer_median is not None and p < cfg.approval_blockers.min_peer_ratio * peer_median:
+        suspicious = True
+    if suspicious:
+        found.append(Reason.SUSPICIOUS_DISCOUNT)
+    if peer_median is not None and p > peer_median:
+        found.append(Reason.ABOVE_PEER_MEDIAN)
+    return found

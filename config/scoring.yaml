@@ -15,7 +15,7 @@
 # cada categoria vêm de category.config (config/categories.yaml); a lista global abaixo é
 # somada à da categoria (salvo `accessory_ignore_global: true` no config da categoria).
 
-version: "2026-11-28.1"
+version: "2026-11-28.2"
 
 thresholds:
   auto_min_score: 80            # approved exige score >= 80 ...
@@ -28,6 +28,11 @@ gates:
   min_seller_reputation: "60"   # low_seller_reputation (escala 0..100, só se conhecida)
   default_min_sane_price: "20.00"  # piso de sanidade se a categoria não define um
   accessory_blocklist: [película, capinha, adesivo, skin, chaveiro]
+
+approval_blockers:              # não rejeitam: um deal que seria approved vai para review
+  max_auto_discount_pct: "0.60" # suspicious_discount: > 60% abaixo da menor mediana própria
+  min_peer_ratio: "0.40"        # suspicious_discount: < 40% da mediana dos pares
+  # above_peer_median: preço final acima da mediana dos pares (outras lojas mais baratas)
 
 weights:                        # pesos iniciais do design §8 (soma = 100)
   discount_vs_median: 30

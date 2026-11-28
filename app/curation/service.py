@@ -19,7 +19,7 @@ from app.curation.confidence import compute_confidence
 from app.curation.config import CategoryRules, ScoringConfig
 from app.curation.decision import decide
 from app.curation.facts import SnapshotFacts
-from app.curation.gates import check_gates
+from app.curation.gates import check_approval_blockers, check_gates
 from app.curation.models import Coupon, Deal, DealScore
 from app.curation.score import score_components, total_score
 from app.pricing.coupons import apply_coupon
@@ -212,6 +212,7 @@ def evaluate_snapshot(
         )
 
     gates = check_gates(facts, rules, config, now=now, app_env=app_env)
+    blockers = check_approval_blockers(facts, rules, config)
     components = score_components(facts, rules, config)
     score = total_score(components, rules.weights)
     confidence = compute_confidence(facts, config, now=now, app_env=app_env)
@@ -221,6 +222,7 @@ def evaluate_snapshot(
         confidence=confidence.total,
         history_snapshots=facts.history.snapshot_count,
         cfg=config,
+        blockers=blockers,
     )
 
     deal.status = status

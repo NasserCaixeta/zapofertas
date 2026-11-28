@@ -23,6 +23,10 @@ class Reason(StrEnum):
     LOW_CONFIDENCE = "low_confidence"
     INSUFFICIENT_HISTORY = "insufficient_history"
     SCORE_BELOW_AUTO = "score_below_auto"
+    # Bloqueios de aprovação: nunca rejeitam sozinhos; um deal que seria aprovado vai para
+    # `review` (preço possivelmente errado ou pior que o de outras lojas).
+    SUSPICIOUS_DISCOUNT = "suspicious_discount"
+    ABOVE_PEER_MEDIAN = "above_peer_median"
 
 
 GATE_REASONS: frozenset[Reason] = frozenset(
@@ -36,5 +40,12 @@ GATE_REASONS: frozenset[Reason] = frozenset(
         Reason.LOW_SELLER_REPUTATION,
         Reason.COUPON_EXPIRED,
         Reason.SHIPPING_UNKNOWN_INTERNATIONAL,
+    }
+)
+
+BLOCKER_REASONS: frozenset[Reason] = frozenset(
+    {
+        Reason.SUSPICIOUS_DISCOUNT,
+        Reason.ABOVE_PEER_MEDIAN,
     }
 )

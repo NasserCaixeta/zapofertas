@@ -48,3 +48,22 @@ def test_decide(gates, score, confidence, history, status, reasons):
 def test_never_approved_without_history_even_with_max_values():
     status, _ = decide(gates=[], score=100, confidence=Decimal("1"), history_snapshots=0, cfg=CFG)
     assert status != "approved"
+
+
+@pytest.mark.parametrize(
+    ("score", "confidence", "status", "reasons"),
+    [
+        pytest.param(95, "0.95", "review", [R.SUSPICIOUS_DISCOUNT], id="would-approve"),
+        pytest.param(40, "0.95", "rejected", [R.LOW_SCORE], id="low-score-stays-rejected"),
+    ],
+)
+def test_blockers_prevent_approval_but_never_reject(score, confidence, status, reasons):
+    got = decide(
+        gates=[],
+        score=score,
+        confidence=Decimal(confidence),
+        history_snapshots=10,
+        cfg=CFG,
+        blockers=[R.SUSPICIOUS_DISCOUNT],
+    )
+    assert got == (status, reasons)

@@ -1,6 +1,8 @@
 """Regra de decisão do design §8.
 
 - qualquer hard gate → `rejected` (motivos = gates);
+- bloqueios de aprovação (`suspicious_discount`, `above_peer_median`, ...) impedem
+  `approved`, mas não rejeitam: o deal segue a regra abaixo como se não fosse aprovável;
 - `score ≥ auto_min_score` e `confiança ≥ auto_min_confidence` e histórico anterior com ao
   menos `auto_min_history_snapshots` snapshots → `approved`;
 - `score ≥ review_min_score` ou confiança baixa (`< auto_min_confidence`) → `review`, com os
@@ -27,6 +29,7 @@ def decide(
     confidence: Decimal,
     history_snapshots: int,
     cfg: ScoringConfig,
+    blockers: Sequence[Reason] = (),
 ) -> tuple[DealStatus, list[Reason]]:
     if gates:
         return "rejected", list(gates)
@@ -34,10 +37,10 @@ def decide(
     low_confidence = confidence < t.auto_min_confidence
     short_history = history_snapshots < t.auto_min_history_snapshots
     below_auto = score < t.auto_min_score
-    if not (low_confidence or short_history or below_auto):
+    if not (low_confidence or short_history or below_auto or blockers):
         return "approved", []
     if score >= t.review_min_score or low_confidence:
-        reasons = [
+        reasons = list(blockers) + [
             reason
             for reason, applies in (
                 (Reason.LOW_CONFIDENCE, low_confidence),

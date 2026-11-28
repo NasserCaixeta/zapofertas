@@ -173,4 +173,43 @@ def test_reason_codes_are_stable():
         "low_confidence",
         "insufficient_history",
         "score_below_auto",
+        "suspicious_discount",
+        "above_peer_median",
     }
+
+
+@pytest.mark.parametrize(
+    ("price", "peers", "history", "expected"),
+    [
+        pytest.param("390.00", (), "1000.00", [Reason.SUSPICIOUS_DISCOUNT], id="61pct-off"),
+        pytest.param("400.00", (), "1000.00", [], id="60pct-limit"),
+        pytest.param("390.00", (), "1000.00/0.70", [], id="override-0.70"),
+        pytest.param("410.00", (), "1000.00", [], id="59pct-off"),
+        pytest.param("390.00", ("1000.00",), None, [Reason.SUSPICIOUS_DISCOUNT], id="peers"),
+        pytest.param("400.00", ("1000.00",), None, [], id="peers-limit"),
+        pytest.param("1001.00", ("1000.00",), None, [Reason.ABOVE_PEER_MEDIAN], id="above"),
+        pytest.param("1000.00", ("900.00", "1100.00"), None, [], id="at-median"),
+        pytest.param("500.00", (), None, [], id="no-references"),
+    ],
+)
+def test_approval_blockers(price, peers, history, expected):
+    from app.curation.gates import check_approval_blockers
+    from tests.curation.factories import rich_stats
+
+    category = {}
+    if history and "/" in history:
+        history, pct = history.split("/")
+        category = {"scoring": {"max_auto_discount_pct": pct}}
+    stats = (
+        rich_stats(median_30d=Decimal(history), median_90d=Decimal(history))
+        if history
+        else rich_stats(median_30d=None, median_90d=None)
+    )
+    facts = make_facts(
+        price=Decimal(price),
+        comparable_price=Decimal(price),
+        product_id=7 if peers else None,
+        peer_prices=tuple(Decimal(p) for p in peers),
+        history=stats,
+    )
+    assert check_approval_blockers(facts, rules(**category), CFG) == expected
