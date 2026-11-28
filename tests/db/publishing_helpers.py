@@ -155,3 +155,37 @@ def mk_deal(
     )
     db_session.flush()
     return deal
+
+
+class FakeShopee:
+    """Conector "real" de teste: link https://s.shopee.com.br (host da allowlist)."""
+
+    marketplace = "shopee"
+    data_origin = "real"
+
+    def __init__(self, *, url: str | None = None, fail: bool = False) -> None:
+        from app.connectors.base import Capability
+
+        self.capabilities = frozenset({Capability.GET_ITEM, Capability.AFFILIATE_LINK})
+        self.url, self.fail, self.calls = url, fail, 0
+
+    def discover(self, category, limit):  # pragma: no cover - não usado
+        return []
+
+    def get_item(self, external_id):  # pragma: no cover - não usado
+        return None
+
+    def make_affiliate_link(self, canonical_url, sub_ids):
+        from app.connectors.base import AffiliateLinkResult
+
+        self.calls += 1
+        if self.fail:
+            raise RuntimeError("api fora")
+        subs = sub_ids.as_list()
+        return AffiliateLinkResult(
+            url=self.url or f"https://s.shopee.com.br/aff?sub={'-'.join(subs)}",
+            short_url=None,
+            tracking_id="trk-1",
+            sub_ids=subs,
+            generated_by="api",
+        )
