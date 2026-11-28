@@ -7,6 +7,103 @@ Monólito modular Python, síncrono (SQLAlchemy 2.0 + psycopg 3, `httpx.Client`)
 síncrono e o volume é baixo. Postgres guarda tudo; Redis é broker do Celery, rate limit,
 circuit breaker e locks.
 
+## Fase 4 — curadoria determinística (gates + Deal Score + confiança)
+
+```mermaid
+flowchart LR
+  PERSIST[persist_items<br/>commit do item] -->|snapshot_id| EVAL[curation.service<br/>evaluate_snapshot]
+  EVAL --> FACTS[load_facts<br/>snapshot · listing · categoria · vendedor<br/>price_stats until=observed_at · pares do produto · cupom]
+  FACTS --> GATES[gates.check_gates]
+  FACTS --> SCORE[score.score_components<br/>total_score]
+  FACTS --> CONF[confidence.compute_confidence]
+  GATES & SCORE & CONF --> DEC[decision.decide]
+  DEC --> DEAL[(deal + deal_score)]
+  DEAL --> VIEWS[(views deal_decision_daily ·<br/>deal_reason_daily)]
+  VIEWS --> REPORT[python -m app.curation.report]
+  YAML[config/scoring.yaml<br/>+ category.config] --> EVAL
+```
+
+| Módulo | Responsabilidade |
+|---|---|
+| `app/curation/config.py` | Carrega e valida `config/scoring.yaml` (Pydantic, sem float, soma de pesos 100); `for_category` mescla defaults < `categories[slug]` do YAML < `category.config["scoring"]` do banco. Piso de sanidade e lista de acessórios vêm de `category.config`. |
+| `app/curation/reasons.py` | `Reason` (StrEnum): códigos estáveis de gate e de decisão gravados em `deal.rejection_reasons`. |
+| `app/curation/facts.py` | `SnapshotFacts`: entrada pura das regras. |
+| `app/curation/gates.py` | Hard gates; devolve todos os violados, em ordem estável. |
+| `app/curation/score.py` | Sete componentes 0..1 e total inteiro 0..100. |
+| `app/curation/confidence.py` | Confiança 0..1, separada do score. |
+| `app/curation/decision.py` | `approved` / `review` / `rejected` + motivos. |
+| `app/curation/service.py` | `load_facts`, `evaluate_snapshot` (upsert idempotente de `deal`/`deal_score`), `CurationContext`. |
+| `app/curation/report.py` | CLI do relatório de decisões (calibração da fase 9). |
+
+**Integração (decidida): inline.** `persist_items` avalia cada snapshot logo depois do commit
+da normalização, numa transação própria. Uma falha de curadoria é logada (`curation_failed`) e
+contada em `RunSummary.curation_errors`: o snapshot fica gravado e o status do run não muda. Sem
+fila nova, sem estado intermediário entre tasks. O snapshot que ficou sem deal pode ser achado por SQL
+(`price_snapshot` sem `deal`); não há backfill automático.
+
+**Hard gates** (todos acumulados): `unavailable`; `stale_price` (> 60 min); `mock_in_production`;
+`out_of_scope_category` (sem categoria ou categoria inativa); `accessory` (termo inteiro, sem acento:
+"capa" não casa "capacidade"); `below_sane_price` (preço do item com cupom, **sem** frete/impostos,
+abaixo de `min_sane_price`); `low_seller_reputation` (reputação conhecida < 60/100, exceto loja
+oficial); `coupon_expired` (nenhum cupom público vigente reproduz `price_with_coupon`);
+`shipping_unknown_international`.
+**Frete desconhecido** (achado 4 da fase 3): internacional → gate (o imposto foi estimado sem o
+frete); doméstico → não rejeita; reduz a completude da confiança (−0.10) e o componente de frete (0.3).
+
+**Score** = `floor(Σ peso × componente)`, componentes `Decimal` com 4 casas, `p` = preço final:
+
+| Componente | Peso | Cálculo |
+|---|---|---|
+| `discount_vs_median` | 30 | `clamp((ref − p)/ref / 0.30)`, `ref` = **menor** das medianas 30/90d anteriores; o "De/Por" entra só como `0.25 × clamp(desc/0.30)` (máx. 25% do componente) |
+| `historical_low` | 20 | 1 se `p ≤ mínimo`; linear até 0 em +15% |
+| `cross_listing` | 15 | `(pares mais caros + ½ iguais) / pares` (último snapshot de cada outro listing do mesmo produto e origem, 48 h); sem produto/pares → 0.5 |
+| `seller` | 10 | oficial 1; reputação/100; conhecido sem reputação 0.5; desconhecido 0.3 |
+| `rating` | 10 | Bayesiano `(50·prior + n·r)/(50 + n)` normalizado de [3.5, 5]; `n` = `rating_count` ou 10% das vendas; prior por categoria |
+| `category_relevance` | 10 | config por categoria (default 0.7) |
+| `shipping` | 5 | grátis 1; `1 − (frete/p)/0.10`; desconhecido 0.3 |
+
+**Confiança** = `floor₂((0.30·dias/14 + 0.25·snapshots/10 + 0.10·frescor + 0.20·completude +
+0.15·match de produto) × fator da fonte)`. Fonte: api 1.0, manual 0.85, mock 0.5 (em `local`/`test`
+o mock vale como api). Sem histórico o máximo é 0.45.
+
+**Decisão:** gate → `rejected`; `score ≥ 80 ∧ confiança ≥ 0.70 ∧ ≥ 3 snapshots anteriores` →
+`approved`; `score ≥ 60 ∨ confiança < 0.70` → `review`; senão `rejected` (`low_score`).
+`rejection_reasons` guarda "por que não foi aprovado" também em `review` (`low_confidence`,
+`insufficient_history`, `score_below_auto`). No MVP `review` não publica.
+
+**Determinismo e idempotência:** medianas, mínimo e pares são relativos a `snapshot.observed_at`
+(o snapshot avaliado nunca entra no próprio histórico); só frescor e `stale_price` dependem do
+`now`. `deal` é criado como `candidate` (`ON CONFLICT (snapshot_id) DO NOTHING`), travado com
+`FOR UPDATE` e atualizado; `published`/`expired` nunca são reavaliados. `deal_score.components`
+guarda `score`, `confidence`, `confidence_source_factor` e `inputs` (medianas, mínimo, pares...);
+`weights` guarda os pesos efetivos da categoria. Cada deal grava `scoring_version` e `evaluated_at`.
+
+**Métricas SQL** (migration 0006): `deal_decision_daily(day, marketplace, data_origin, status,
+scoring_version, deals, avg_score, avg_confidence)` e `deal_reason_daily(day, marketplace,
+data_origin, status, reason, deals)`, por dia UTC de `evaluated_at`.
+
+### Interfaces para a fase 5
+
+```python
+# app/curation/service.py
+evaluate_snapshot(session, snapshot_id: int, *, config: ScoringConfig, now: datetime,
+                  app_env: str) -> DealDecision          # flush, sem commit
+# DealDecision(deal_id, snapshot_id, status, score, confidence, reasons: tuple[str, ...],
+#              scoring_version, reevaluated: bool)
+load_facts(session, snapshot_id, *, config, now) -> tuple[SnapshotFacts, CategoryRules]
+CurationContext(config: ScoringConfig, app_env: str)
+
+# app/curation/config.py
+load_scoring_config(path: Path | str | None = None) -> ScoringConfig   # ScoringConfigError
+ScoringConfig.for_category(slug, category_config) -> CategoryRules
+
+# app/discovery: kw opcional curation: CurationContext | None em persist_items,
+# discover_category, discover_all, refresh_watchlist; RunSummary.decisions / .curation_errors
+```
+
+A fase 5 consome `deal.status = 'approved'` (e muda para `published`/`expired`, estados que a
+curadoria não toca).
+
 ## Fase 3 — descoberta, normalização e histórico de preços
 
 ```mermaid

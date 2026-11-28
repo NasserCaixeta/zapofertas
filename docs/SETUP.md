@@ -31,6 +31,7 @@ O `.env` local nunca vai para o git.
 | `DISCOVERY_LIMIT_PER_CATEGORY` | `50` | Itens pedidos ao conector por (marketplace, categoria). |
 | `DISCOVERY_LOCK_TTL_S` | `900` | TTL do lock Redis por (marketplace, categoria). `discovery.category` tem `soft_time_limit` = TTL − 60 s e `time_limit` = TTL − 30 s. |
 | `WATCHLIST_LOCK_TTL_S` | `3600` | TTL do lock da watchlist (mesmas folgas de time limit). Retenção: TTL fixo de 1 h. |
+| `SCORING_CONFIG_PATH` | `config/scoring.yaml` do repositório | Config da curadoria (pesos, limiares, listas). Inválida = worker/beat/CLI não sobem. |
 
 Valores decimais (câmbio, alíquotas) são lidos como `Decimal`; passe strings (`0.18`), nunca float.
 
@@ -91,6 +92,8 @@ trigger `publication_guard`, que rejeita no banco publicação de deal mock em c
 publicação em canal não autorizado. A migration `0004` adiciona `collection_run.category_id`; a
 `0005` adiciona CHECKs em `coupon` (`discount_pct` 0..100, `discount_value` e `min_order` ≥ 0) e o
 índice `ix_collection_run_category_id`.
+A migration `0006` adiciona `deal.evaluated_at` (indexada) e as views de métricas
+`deal_decision_daily` e `deal_reason_daily`.
 A migration `0003` adiciona:
 
 - guarda em `deal`: `listing_id` igual ao do snapshot e `data_origin` igual em deal, snapshot e listing;
@@ -148,3 +151,42 @@ que foi curado/publicado). Marketplace sem política não é tocado. Não há ag
 o mínimo histórico cobre só a janela retida.
 
 Adicionar um anúncio à watchlist: `INSERT INTO watchlist_item (listing_id, interval_minutes) VALUES (<id>, 120);`
+
+## Curadoria (fase 4)
+
+Cada snapshot novo da descoberta e da watchlist é avaliado na hora (gates → score → confiança →
+`deal` com `approved`/`review`/`rejected`). O `--once` imprime uma linha
+`CURADORIA aprovados=… revisão=… rejeitados=… falhas=…`. O exit code é 1 se alguma avaliação falhar.
+
+```bash
+uv run python -m app.curation.report                     # últimos 7 dias
+uv run python -m app.curation.report --days 1 --marketplace shopee --top 20
+```
+
+Calibração: edite `config/scoring.yaml` (e **mude `version`**) ou, por categoria e sem deploy,
+`category.config`:
+
+```sql
+-- override de relevância/pesos/prior de rating de uma categoria (validado na avaliação)
+UPDATE category SET config = config || '{"scoring": {"relevance": "0.8"}}' WHERE slug = 'monitores';
+-- piso de sanidade e acessórios (somados à lista global do YAML)
+UPDATE category SET config = config || '{"min_sane_price": "500.00"}' WHERE slug = 'monitores';
+```
+
+Um override inválido no banco faz a avaliação dos itens daquela categoria falhar (`curation_failed`
+no log, `falhas=` no CLI), não a subida.
+
+Consultas úteis:
+
+```sql
+SELECT * FROM deal_decision_daily ORDER BY day DESC, marketplace, status;
+SELECT reason, sum(deals) FROM deal_reason_daily WHERE status = 'rejected' GROUP BY 1 ORDER BY 2 DESC;
+SELECT d.id, d.status, d.score, d.confidence, d.rejection_reasons, s.components->'score'
+  FROM deal d JOIN deal_score s ON s.deal_id = d.id ORDER BY d.id DESC LIMIT 20;
+-- snapshots sem deal (falha de curadoria)
+SELECT s.id FROM price_snapshot s LEFT JOIN deal d ON d.snapshot_id = s.id WHERE d.id IS NULL;
+```
+
+No pipeline mock nada é aprovado: sem histórico a confiança fica ≤ 0.45 e o deal vai para `review`.
+Para ver `approved` é preciso histórico (≥ 3 snapshots anteriores, dias de cobertura) e queda real
+de preço; os testes `tests/db/test_curation_service.py` montam esse cenário.

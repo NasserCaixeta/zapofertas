@@ -149,10 +149,10 @@ Decisão: inline, depois do commit do item, em transação própria (`evaluate_s
 **Interfaces:**
 - Produces: `CurationReport(since: date, total: int, by_status: dict[str,int], by_marketplace: dict[str, dict[str,int]], top_reasons: list[tuple[str,str,int]], versions: list[str], avg_score: dict[str, Decimal | None])`; `build_report(session, *, since: date, marketplace: str | None = None, top: int = 10) -> CurationReport`; `main(argv: list[str] | None = None, *, session_factory=None) -> int` — `python -m app.curation.report [--days N=7] [--marketplace CODE] [--top N=10]`.
 
-- [ ] **Step 1: testes** — `test_report_counts_from_views` (deals criados à mão: contagens por status/marketplace e motivos ordenados por frequência); `test_report_cli_prints_sections` (`STATUS`, `POR MARKETPLACE`, `MOTIVOS`, exit 0); `test_report_empty_database` (mensagem "nenhum deal", exit 0).
-- [ ] **Step 2–4:** FAIL → implementar → PASS.
-- [ ] **Step 5:** docs (ARCHITECTURE: fluxo e fórmulas da fase 4, interfaces para a fase 5; SETUP: `SCORING_CONFIG_PATH`, calibração, consultas SQL, CLI; README: estado fases 0–4; `.env.example`). Suíte com e sem banco, ruff, `alembic check`; rodar `--once` 2× + relatório contra o compose e colar a saída nos Desvios.
-- [ ] **Step 6:** commit `feat(curation): relatório de decisões e documentação da fase 4`.
+- [x] **Step 1: testes** — `test_report_counts_from_views` (deals criados à mão: contagens por status/marketplace e motivos ordenados por frequência); `test_report_cli_prints_sections` (`STATUS`, `POR MARKETPLACE`, `MOTIVOS`, exit 0); `test_report_empty_database` (mensagem "nenhum deal", exit 0).
+- [x] **Step 2–4:** FAIL → implementar → PASS.
+- [x] **Step 5:** docs (ARCHITECTURE: fluxo e fórmulas da fase 4, interfaces para a fase 5; SETUP: `SCORING_CONFIG_PATH`, calibração, consultas SQL, CLI; README: estado fases 0–4; `.env.example`). Suíte com e sem banco, ruff, `alembic check`; rodar `--once` 2× + relatório contra o compose e colar a saída nos Desvios.
+- [x] **Step 6:** commit `feat(curation): relatório de decisões e documentação da fase 4`.
 
 ---
 
@@ -164,4 +164,65 @@ Decisão: inline, depois do commit do item, em transação própria (`evaluate_s
 
 ## Desvios do plano
 
-(preenchido durante a execução)
+Registrados durante a execução (2026-11-28). Cada item: o que mudou / decidi — por quê — custo se errado.
+
+- **Task 1:** `DEFAULT_SCORING_PATH` mora em `app/core/config.py` (reexportado por `app/curation/config.py`) para `Settings.scoring_config_path` não importar a curadoria. `.env.example` deixa `SCORING_CONFIG_PATH` comentado: um caminho relativo dependeria do diretório atual.
+- **Task 1:** escala de `seller.reputation_score` fixada em 0..100 (a coluna é `NUMERIC(5,2)` e nenhum conector a preenche hoje). Custo se errado: o gate de reputação e o componente de vendedor precisam de reescala quando um conector real popular a coluna.
+- **Task 1:** override no banco usa a chave `category.config["scoring"]` (relevance, rating_prior_mean, weights); acessórios: `accessory_blocklist` da categoria **somada** à global, e `accessory_ignore_global: true` desliga a global. Override inválido no banco não derruba a subida (não é lido na subida): falha a avaliação daquela categoria (`curation_failed`).
+- **Task 1:** lista global de acessórios propositalmente curta (película, capinha, adesivo, skin, chaveiro): "case", "suporte", "cabo" são acessório numa categoria e produto noutra (gabinete = case), então ficam nas listas por categoria.
+- **Task 3:** o valor esperado do rating no plano (4.8 com 4100 vendas → 0.8312) estava com erro de conta; o correto, e testado, é 0.8304 ((50·4.3 + 410·4.8)/460 = 4.7457 → 0.8304).
+- **Task 3/4:** score e confiança são truncados (`floor`), não arredondados — arredondar 79.5 para 80 ou 0.695 para 0.70 empurraria deals para dentro do limiar.
+- **Task 4:** além da confiança, `approved` exige `auto_min_history_snapshots` (3) snapshots anteriores: com 2 snapshots espaçados de 14 dias a fórmula daria 0.80 de confiança. Gera o motivo `insufficient_history`.
+- **Task 4:** `rejection_reasons` é preenchido também em `review` (motivos de não aprovação: `low_confidence`, `insufficient_history`, `score_below_auto`); o relatório separa por status. Custo: o nome da coluna fica impreciso; a fase 5 deve filtrar por `status`.
+- **Task 5:** a assinatura pedida `evaluate_snapshot(session, snapshot_id, *, config, now)` ganhou `app_env` obrigatório (gate `mock_in_production` e fator de fonte do mock). Exigir o argumento obriga o chamador a declarar o ambiente; um default silencioso tornaria esse gate opcional sem que ninguém percebesse.
+- **Task 5:** `DealDecision.score`/`confidence` são `Optional` (um deal terminal antigo pode não tê-los); `reevaluated=False` quando o deal já estava `published`/`expired`.
+- **Task 5:** o score é calculado e gravado mesmo quando um gate rejeita: a calibração precisa saber que um preço errado teria tirado 90 pontos. A decisão continua `rejected`.
+- **Task 5:** migration 0006 adiciona `deal.evaluated_at` (indexada): `created_at` é `server_default now()`, então não refletia o `now` injetado nem as reavaliações; as views usam o dia UTC de `evaluated_at`.
+- **Task 5:** `coupon_expired` é aproximado: o snapshot não guarda qual cupom foi aplicado, então o gate verifica se **algum** cupom público vigente do listing/marketplace reproduz `price_with_coupon` a partir de `price`. Custo: dois cupons com o mesmo desconto se mascaram mutuamente.
+- **Task 5:** pares de `cross_listing` são o último snapshot de cada outro listing do produto (mesma `data_origin`) em `[observed_at − 48 h, observed_at]`; se esse último estiver indisponível, o listing é ignorado (não se volta a um preço disponível mais antigo).
+- **Task 6:** integração inline (não task `curation.evaluate`): menos peças, sem fila, sem estado intermediário entre tasks. Falha de curadoria não muda o status do run (o snapshot foi gravado), mas faz o CLI sair com 1. Não há backfill automático de snapshots sem deal (achado por SQL; documentado em SETUP).
+- **Task 7:** commit dividido em dois (CLI de relatório; documentação), para não perder trabalho em interrupções por limite de API durante a execução.
+- **Execução:** o relatório e o `--once` do passo final rodaram no banco de desenvolvimento do compose (`zapofertas`), cujo schema eu recriei (`DROP SCHEMA public CASCADE`) antes de `alembic upgrade head` + seed; o volume é descartado no fim (`docker compose down -v`).
+
+### Saída contra o Postgres do compose (schema recriado, `alembic upgrade head` + seed)
+
+Primeira execução do `--once` (12 linhas `succeeded` omitidas):
+
+```
+TOTAL runs=76 (vazios=64 pulados=0 parciais=0 falhos=0) vistos=64 novos=64 erros=0 | banco: listings=64 snapshots=64 produtos=16
+CURADORIA aprovados=0 revisão=30 rejeitados=34 falhas=0 (versão 2026-11-28.1; detalhes: python -m app.curation.report)
+```
+
+Segunda execução:
+
+```
+TOTAL runs=76 (vazios=64 pulados=0 parciais=0 falhos=0) vistos=64 novos=0 erros=0 | banco: listings=64 snapshots=128 produtos=16
+CURADORIA aprovados=0 revisão=30 rejeitados=34 falhas=0 (versão 2026-11-28.1; detalhes: python -m app.curation.report)
+```
+
+`python -m app.curation.report`:
+
+```
+Curadoria desde 2026-11-22 (dia UTC) · deals=128 · versões: 2026-11-28.1
+
+STATUS       deals      %   score médio
+review          60   46.9   44.0
+rejected        68   53.1   42.2
+
+POR MARKETPLACE
+aliexpress    rejected=32
+amazon        review=20 rejected=12
+mercadolivre  review=20 rejected=12
+shopee        review=20 rejected=12
+
+MOTIVOS (status · motivo · deals)
+review     insufficient_history                 60
+review     low_confidence                       60
+review     score_below_auto                     60
+rejected   shipping_unknown_international       32
+rejected   accessory                            24
+rejected   below_sane_price                     24
+rejected   unavailable                          24
+```
+
+Nenhum `approved` no pipeline mock, como esperado: as fixtures não mudam de preço e não há histórico (confiança ≤ 0.47). Todo o AliExpress cai em `shipping_unknown_international`: o mock marca os itens como internacionais e nenhum informa frete.
