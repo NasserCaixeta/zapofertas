@@ -65,9 +65,9 @@
 
 Regras decididas: `stale_price` se `now − observed_at > max_price_age_minutes` (60); `mock_in_production` se `data_origin == "mock"` e `app_env == "production"`; `out_of_scope_category` se sem categoria ou categoria inativa; `accessory` por termo inteiro (regex com fronteira alfanumérica sobre texto normalizado); `below_sane_price` compara `item_price` (sem frete/impostos, que mascarariam um preço errado); `low_seller_reputation` só com reputação conhecida (0..100) < 60 e não loja oficial; `coupon_expired` se `coupon_still_valid is False`; `shipping_unknown_international` se `international` e `shipping_cost is None`.
 
-- [ ] **Step 1: testes table-driven** (`pytest.mark.parametrize` com id por caso): cada gate isolado dispara exatamente seu código; item limpo → `[]`; múltiplos gates acumulam em ordem; `test_accessory_word_boundary` ("SSD 1TB alta capacidade" e "Gabinete showcase" passam; "Capa para Galaxy" e "PELÍCULA de vidro" falham); `test_domestic_unknown_shipping_is_not_a_gate`; `test_mock_ok_outside_production` (local/test/staging); `test_official_store_skips_reputation_gate`.
-- [ ] **Step 2–4:** FAIL → implementar → PASS + ruff.
-- [ ] **Step 5:** commit `feat(curation): hard gates com motivos estáveis`.
+- [x] **Step 1: testes table-driven** (`pytest.mark.parametrize` com id por caso): cada gate isolado dispara exatamente seu código; item limpo → `[]`; múltiplos gates acumulam em ordem; `test_accessory_word_boundary` ("SSD 1TB alta capacidade" e "Gabinete showcase" passam; "Capa para Galaxy" e "PELÍCULA de vidro" falham); `test_domestic_unknown_shipping_is_not_a_gate`; `test_mock_ok_outside_production` (local/test/staging); `test_official_store_skips_reputation_gate`.
+- [x] **Step 2–4:** FAIL → implementar → PASS + ruff.
+- [x] **Step 5:** commit `feat(curation): hard gates com motivos estáveis`.
 
 ### Task 3: Componentes do score e total
 

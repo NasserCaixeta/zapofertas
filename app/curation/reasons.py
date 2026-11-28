@@ -1,0 +1,40 @@
+"""Códigos estáveis de motivo da curadoria (gravados em `deal.rejection_reasons`).
+
+Os valores são contrato com o banco, o relatório e a calibração: nunca renomeie um
+código existente; acrescente novos.
+"""
+
+from enum import StrEnum
+
+
+class Reason(StrEnum):
+    # Hard gates (design §8): qualquer um rejeita o deal.
+    UNAVAILABLE = "unavailable"
+    STALE_PRICE = "stale_price"
+    MOCK_IN_PRODUCTION = "mock_in_production"
+    OUT_OF_SCOPE_CATEGORY = "out_of_scope_category"
+    ACCESSORY = "accessory"
+    BELOW_SANE_PRICE = "below_sane_price"
+    LOW_SELLER_REPUTATION = "low_seller_reputation"
+    COUPON_EXPIRED = "coupon_expired"
+    SHIPPING_UNKNOWN_INTERNATIONAL = "shipping_unknown_international"
+    # Decisão (passou nos gates, mas não foi aprovado).
+    LOW_SCORE = "low_score"
+    LOW_CONFIDENCE = "low_confidence"
+    INSUFFICIENT_HISTORY = "insufficient_history"
+    SCORE_BELOW_AUTO = "score_below_auto"
+
+
+GATE_REASONS: frozenset[Reason] = frozenset(
+    {
+        Reason.UNAVAILABLE,
+        Reason.STALE_PRICE,
+        Reason.MOCK_IN_PRODUCTION,
+        Reason.OUT_OF_SCOPE_CATEGORY,
+        Reason.ACCESSORY,
+        Reason.BELOW_SANE_PRICE,
+        Reason.LOW_SELLER_REPUTATION,
+        Reason.COUPON_EXPIRED,
+        Reason.SHIPPING_UNKNOWN_INTERNATIONAL,
+    }
+)
