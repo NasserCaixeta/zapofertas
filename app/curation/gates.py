@@ -76,7 +76,10 @@ def check_approval_blockers(
     - `suspicious_discount`: desconto sobre a referência própria (menor mediana 30/90d
       anterior) acima de `max_auto_discount_pct`, ou preço abaixo de `min_peer_ratio` ×
       mediana dos pares — o perfil de um preço errado, que precisa de olho humano;
-    - `above_peer_median`: há pares e o preço final é maior que a mediana deles.
+    - `above_peer_median`: há pares e o preço final é maior que a mediana deles;
+    - `unknown_seller`: anúncio sem vendedor identificado;
+    - `missing_sane_price`: a categoria não define `min_sane_price` (o default global é só
+      uma rede de segurança, não um piso calibrado).
     """
     p = facts.comparable_price
     found: list[Reason] = []
@@ -89,4 +92,8 @@ def check_approval_blockers(
         found.append(Reason.SUSPICIOUS_DISCOUNT)
     if peer_median is not None and p > peer_median:
         found.append(Reason.ABOVE_PEER_MEDIAN)
+    if not facts.seller_known:
+        found.append(Reason.UNKNOWN_SELLER)
+    if not rules.has_sane_price:
+        found.append(Reason.MISSING_SANE_PRICE)
     return found

@@ -146,3 +146,23 @@ def test_settings_scoring_path_env(base_env, tmp_path):
 
     base_env.setenv("SCORING_CONFIG_PATH", str(tmp_path / "s.yaml"))
     assert Settings().scoring_config_path == tmp_path / "s.yaml"
+
+
+@pytest.mark.parametrize("value", ["0", "0.00", "-1", 0])
+def test_min_sane_price_must_be_positive(value):
+    cfg = load_scoring_config()
+    with pytest.raises(ScoringConfigError, match="min_sane_price"):
+        cfg.for_category("x", {"min_sane_price": value})
+
+
+def test_has_sane_price_flag():
+    cfg = load_scoring_config()
+    assert cfg.for_category("x", {"min_sane_price": "10"}).has_sane_price is True
+    assert cfg.for_category("x", {}).has_sane_price is False
+
+
+@pytest.mark.parametrize("value", ["capa", [1, "capa"], {"capa": True}])
+def test_accessory_blocklist_must_be_list_of_strings(value):
+    cfg = load_scoring_config()
+    with pytest.raises(ScoringConfigError, match="accessory_blocklist"):
+        cfg.for_category("x", {"accessory_blocklist": value})

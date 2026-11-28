@@ -7,7 +7,7 @@ subida, então config inválida impede o processo de subir.
 import unicodedata
 from collections.abc import Mapping
 from dataclasses import dataclass
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Annotated, Any, Self
 
@@ -110,7 +110,7 @@ class Thresholds(_Model):
 class GateParams(_Model):
     max_price_age_minutes: int = Field(ge=1)
     min_seller_reputation: Decimal = Field(ge=0, le=100)
-    default_min_sane_price: Decimal = Field(ge=0)
+    default_min_sane_price: Decimal = Field(gt=0)
     accessory_blocklist: list[str] = Field(default_factory=list)
 
 
@@ -228,6 +228,7 @@ class CategoryRules:
     min_sane_price: Decimal
     accessory_terms: tuple[str, ...]
     max_auto_discount_pct: Decimal
+    has_sane_price: bool = True  # False: a categoria não define piso (usa o default)
 
 
 class ScoringConfig(_Model):
@@ -289,15 +290,19 @@ class ScoringConfig(_Model):
         except ValueError as exc:
             raise ScoringConfigError(f"pesos da categoria {slug!r}: {exc}") from exc
 
-        raw_floor = cat_cfg.get("min_sane_price")
-        if isinstance(raw_floor, float):
-            raise ScoringConfigError(f"min_sane_price de {slug!r} é float; use string")
-        min_sane = Decimal(str(raw_floor)) if raw_floor is not None else None
+        min_sane = _parse_sane_price(slug, cat_cfg.get("min_sane_price"))
+        category_terms = cat_cfg.get("accessory_blocklist")
+        if category_terms is None:
+            category_terms = []
+        if not isinstance(category_terms, list) or not all(
+            isinstance(t, str) for t in category_terms
+        ):
+            raise ScoringConfigError(f"accessory_blocklist de {slug!r} deve ser lista de strings")
 
         terms: list[str] = []
         if not cat_cfg.get("accessory_ignore_global"):
             terms.extend(self.gates.accessory_blocklist)
-        terms.extend(cat_cfg.get("accessory_blocklist") or [])
+        terms.extend(category_terms)
         normalized = tuple(dict.fromkeys(t for t in map(normalize_text, terms) if t))
 
         return CategoryRules(
@@ -308,7 +313,22 @@ class ScoringConfig(_Model):
             min_sane_price=min_sane if min_sane is not None else self.gates.default_min_sane_price,
             accessory_terms=normalized,
             max_auto_discount_pct=max_discount,
+            has_sane_price=min_sane is not None,
         )
+
+
+def _parse_sane_price(slug: str | None, raw: Any) -> Decimal | None:
+    if raw is None:
+        return None
+    if isinstance(raw, float):
+        raise ScoringConfigError(f"min_sane_price de {slug!r} é float; use string")
+    try:
+        value = Decimal(str(raw))
+    except InvalidOperation as exc:
+        raise ScoringConfigError(f"min_sane_price de {slug!r} inválido: {raw!r}") from exc
+    if not value > 0:
+        raise ScoringConfigError(f"min_sane_price de {slug!r} deve ser > 0: {raw!r}")
+    return value
 
 
 def load_scoring_config(path: Path | str | None = None) -> ScoringConfig:

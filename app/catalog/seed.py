@@ -62,9 +62,17 @@ class CategorySpec(BaseModel):
             if isinstance(price, float):
                 raise ValueError("min_sane_price deve ser string ou inteiro, nunca float")
             try:
-                Decimal(str(price))
+                amount = Decimal(str(price))
             except InvalidOperation as exc:
                 raise ValueError(f"min_sane_price inválido: {price!r}") from exc
+            if not amount > 0:
+                raise ValueError(f"min_sane_price deve ser > 0: {price!r}")
+        blocklist = value.get("accessory_blocklist")
+        if blocklist is not None and (
+            not isinstance(blocklist, list)
+            or not all(isinstance(t, str) and t.strip() for t in blocklist)
+        ):
+            raise ValueError("accessory_blocklist deve ser uma lista de strings não vazias")
         return value
 
 

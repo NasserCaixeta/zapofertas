@@ -176,6 +176,8 @@ def test_reason_codes_are_stable():
         "suspicious_discount",
         "above_peer_median",
         "insufficient_history_days",
+        "unknown_seller",
+        "missing_sane_price",
     }
 
 

@@ -122,3 +122,36 @@ def test_c2_hours_of_history_is_not_approved(db_session, shopee, gpu):
     assert decision.status == "review"
     assert "insufficient_history_days" in decision.reasons
     assert decision.confidence < Decimal("0.70")
+
+
+# --- M1: vendedor desconhecido -------------------------------------------------
+
+
+def test_m1_unknown_seller_is_not_approved(db_session, shopee, gpu):
+    listing = mk_listing(db_session, shopee, gpu, official=None)
+    mk_history(db_session, listing, "1000.00")
+    snap = mk_snapshot(db_session, listing, "700.00")
+
+    decision = evaluate(db_session, snap)
+
+    assert decision.status == "review"
+    assert "unknown_seller" in decision.reasons
+
+
+# --- I3: categoria sem piso de sanidade ----------------------------------------
+
+
+def test_i3_category_without_sane_price_is_not_approved(db_session, shopee):
+    from app.catalog.models import Category
+
+    cat = Category(slug="sem-piso", name="Sem piso", config={})
+    db_session.add(cat)
+    db_session.flush()
+    listing = mk_listing(db_session, shopee, cat)
+    mk_history(db_session, listing, "1000.00")
+    snap = mk_snapshot(db_session, listing, "700.00")
+
+    decision = evaluate(db_session, snap)
+
+    assert decision.status == "review"
+    assert "missing_sane_price" in decision.reasons

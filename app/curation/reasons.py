@@ -28,6 +28,8 @@ class Reason(StrEnum):
     # `review` (preço possivelmente errado ou pior que o de outras lojas).
     SUSPICIOUS_DISCOUNT = "suspicious_discount"
     ABOVE_PEER_MEDIAN = "above_peer_median"
+    UNKNOWN_SELLER = "unknown_seller"
+    MISSING_SANE_PRICE = "missing_sane_price"
 
 
 GATE_REASONS: frozenset[Reason] = frozenset(
@@ -48,5 +50,7 @@ BLOCKER_REASONS: frozenset[Reason] = frozenset(
     {
         Reason.SUSPICIOUS_DISCOUNT,
         Reason.ABOVE_PEER_MEDIAN,
+        Reason.UNKNOWN_SELLER,
+        Reason.MISSING_SANE_PRICE,
     }
 )
