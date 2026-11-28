@@ -12,6 +12,10 @@ if TYPE_CHECKING:
     from app.catalog.seed import CategorySpec
 
 DataOrigin = Literal["real", "mock"]
+# Condições de um desconto que não entram no preço comparável (design §8): viram flags na
+# mensagem. `app_only` só no app; `pix` só no Pix; `new_users` só novos usuários;
+# `members` só assinantes/membros.
+Condition = Literal["app_only", "pix", "new_users", "members"]
 
 
 class Capability(StrEnum):
@@ -50,6 +54,7 @@ class RawListing(BaseModel):
     # Compra internacional (incide II/ICMS estimados no preço final).
     international: bool = False
     identifiers: dict[str, str] = Field(default_factory=dict)
+    conditions: tuple[Condition, ...] = ()
     category_hint: str | None
     data_origin: DataOrigin
     raw: dict[str, Any]

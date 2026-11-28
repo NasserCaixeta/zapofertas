@@ -104,6 +104,7 @@ def normalize_listing(
     ).one()
 
     price_with_coupon = None
+    applied_coupon: str | None = None
     if raw.coupon_code:
         coupon = find_public_coupon(
             session,
@@ -115,6 +116,8 @@ def normalize_listing(
         )
         if coupon is not None:
             price_with_coupon = apply_coupon(price, coupon)
+            if price_with_coupon is not None:
+                applied_coupon = coupon.code
 
     breakdown = compute_final_price(
         price=price,
@@ -142,6 +145,8 @@ def normalize_listing(
         data_origin=raw.data_origin,
         collection_run_id=collection_run_id,
         raw=jsonable(raw.raw),
+        coupon_code=applied_coupon,
+        conditions=list(dict.fromkeys(raw.conditions)),
     )
     session.add(snapshot)
     session.flush()

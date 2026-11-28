@@ -46,7 +46,12 @@ def _channel(db_session, type_: str, external_id: str, authorized: bool) -> Chan
 
 def _publication(deal: Deal, channel: Channel, key: str = "k1") -> Publication:
     return Publication(
-        deal=deal, channel=channel, idempotency_key=key, status="pending", scheduled_at=utcnow()
+        deal=deal,
+        channel=channel,
+        listing_id=deal.listing_id,
+        idempotency_key=key,
+        status="pending",
+        scheduled_at=utcnow(),
     )
 
 
@@ -82,6 +87,7 @@ def test_mock_deal_to_whatsapp_channel_is_rejected_by_db(
         Publication(
             deal=mock_deal,
             channel=wa_channel_authorized,
+            listing_id=mock_deal.listing_id,
             idempotency_key="k1",
             status="pending",
             scheduled_at=utcnow(),

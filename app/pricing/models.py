@@ -4,7 +4,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import CHAR, BigInteger, ForeignKey, Index, Numeric, text
+from sqlalchemy import ARRAY, CHAR, BigInteger, ForeignKey, Index, Numeric, String, Text, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.models_base import Base, data_origin_enum, snapshot_source_enum
@@ -41,6 +41,11 @@ class PriceSnapshot(Base):
         ForeignKey("collection_run.id", ondelete="SET NULL")
     )
     raw: Mapped[dict[str, Any] | None]
+    # Cupom efetivamente aplicado (`price_with_coupon`) e condições do desconto (migration 0007).
+    coupon_code: Mapped[str | None] = mapped_column(String(64))
+    conditions: Mapped[list[str]] = mapped_column(
+        ARRAY(Text), default=list, server_default=text("'{}'::text[]")
+    )
 
     listing: Mapped["Listing"] = relationship()
     collection_run: Mapped["CollectionRun | None"] = relationship()

@@ -75,9 +75,9 @@
 - `RawListing.conditions: tuple[Condition, ...] = ()` com `Condition = Literal["app_only","pix","new_users","members"]` (descontos condicionais viram flag na mensagem, nunca preço — design §8). Mocks não preenchem.
 - `publication`: `listing_id INT NOT NULL FK listing` (backfill pelo deal), `product_id INT NULL FK product ON DELETE SET NULL`, `affiliate_link_id INT NULL FK affiliate_link ON DELETE SET NULL`, `final_price NUMERIC(12,2) NULL`, `price_bucket VARCHAR(32) NULL`, `coupon_code VARCHAR(64) NULL`, `message TEXT NULL` (texto efetivamente enviado), `dry_run BOOL NULL`, `created_at timestamptz NOT NULL DEFAULT now()`, `last_attempt_at timestamptz NULL`; CHECK `attempts >= 0`; índices `(channel_id, listing_id, created_at)`, `(channel_id, product_id, created_at)`, `(status, scheduled_at)`, `(channel_id, last_attempt_at)`.
 
-- [ ] **Step 1: testes** — `test_downgrade_upgrade_0007` (downgrade para 0006 remove colunas; upgrade volta; publicação pré-existente ganha `listing_id` do deal no upgrade); `test_normalize_records_applied_coupon_code` e `test_normalize_no_coupon_code_when_not_applied`; `test_conditions_persisted`.
-- [ ] **Step 2–4:** FAIL → implementar → PASS; `alembic check` limpo.
-- [ ] **Step 5:** commit `feat(publishing): migration 0007 do outbox e cupom aplicado no snapshot`.
+- [x] **Step 1: testes** — `test_downgrade_upgrade_0007` (downgrade para 0006 remove colunas; upgrade volta; publicação pré-existente ganha `listing_id` do deal no upgrade); `test_normalize_records_applied_coupon_code` e `test_normalize_no_coupon_code_when_not_applied`; `test_conditions_persisted`.
+- [x] **Step 2–4:** FAIL → implementar → PASS; `alembic check` limpo.
+- [x] **Step 5:** commit `feat(publishing): migration 0007 do outbox e cupom aplicado no snapshot`.
 
 ### Task 4: Motor de afiliados
 

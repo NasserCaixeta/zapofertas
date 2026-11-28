@@ -208,6 +208,26 @@ def test_public_valid_coupon_sets_price_with_coupon_and_final(db_session, shopee
     assert snap.price_with_coupon == Decimal("1899.90") and snap.final_price == Decimal("1899.90")
 
 
+def test_normalize_records_applied_coupon_code(db_session, shopee, gpu):
+    _coupon(db_session, shopee)
+    r = _norm(db_session, mk_raw(coupon_code="TECH10"), shopee)
+    assert db_session.get(PriceSnapshot, r.snapshot_id).coupon_code == "TECH10"
+
+
+def test_normalize_no_coupon_code_when_not_applied(db_session, shopee, gpu):
+    _coupon(db_session, shopee, is_public=False)
+    r = _norm(db_session, mk_raw(coupon_code="TECH10"), shopee)
+    snap = db_session.get(PriceSnapshot, r.snapshot_id)
+    assert snap.price_with_coupon is None and snap.coupon_code is None
+
+
+def test_conditions_persisted(db_session, shopee, gpu):
+    r = _norm(db_session, mk_raw(conditions=("app_only", "pix")), shopee)
+    assert db_session.get(PriceSnapshot, r.snapshot_id).conditions == ["app_only", "pix"]
+    r2 = _norm(db_session, mk_raw(external_id="222"), shopee)
+    assert db_session.get(PriceSnapshot, r2.snapshot_id).conditions == []
+
+
 def test_percent_coupon_respects_min_order(db_session, shopee, gpu):
     _coupon(
         db_session,
