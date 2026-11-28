@@ -178,6 +178,7 @@ def test_reason_codes_are_stable():
         "insufficient_history_days",
         "unknown_seller",
         "missing_sane_price",
+        "superseded",
     }
 
 

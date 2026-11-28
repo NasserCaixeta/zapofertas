@@ -30,6 +30,8 @@ class Reason(StrEnum):
     ABOVE_PEER_MEDIAN = "above_peer_median"
     UNKNOWN_SELLER = "unknown_seller"
     MISSING_SANE_PRICE = "missing_sane_price"
+    # Contrato com a fase 5: deal de um snapshot que não é mais o último avaliado do listing.
+    SUPERSEDED = "superseded"
 
 
 GATE_REASONS: frozenset[Reason] = frozenset(

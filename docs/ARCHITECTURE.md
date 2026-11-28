@@ -101,8 +101,18 @@ ScoringConfig.for_category(slug, category_config) -> CategoryRules
 # discover_category, discover_all, refresh_watchlist; RunSummary.decisions / .curation_errors
 ```
 
-A fase 5 consome `deal.status = 'approved'` (e muda para `published`/`expired`, estados que a
-curadoria não toca).
+**Contrato com a fase 5 (superação):** avaliações do mesmo listing são serializadas por
+`SELECT … FOR UPDATE` na linha do `listing`. Ao avaliar um snapshot, os deals não terminais
+(`candidate`/`review`/`approved`) de snapshots **anteriores** do mesmo listing passam a `expired`
+com o motivo `superseded` (na mesma transação); se já existe deal de um snapshot **posterior**, o
+deal avaliado nasce `expired`/`superseded`. Deals `rejected`, `published` e `expired` não são
+tocados. Resultado: no máximo um deal "vivo" por listing, o do último snapshot avaliado.
+
+A fase 5 deve: publicar **só** deal `approved` (que, por construção, não foi superado); travar o
+deal (`FOR UPDATE`) e conferir que continua `approved` ao enfileirar; **revalidar preço,
+disponibilidade e link imediatamente antes do envio** (design §9), porque um `approved` reflete o
+preço no instante da observação. `published`/`expired` são estados da fase 5 que a curadoria
+nunca reabre.
 
 ## Fase 3 — descoberta, normalização e histórico de preços
 

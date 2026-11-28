@@ -3,6 +3,13 @@
 Idempotente: `deal.snapshot_id` é UNIQUE; o deal é criado como `candidate` (ON CONFLICT DO
 NOTHING), travado com `FOR UPDATE` e atualizado com a decisão. Deals `published`/`expired`
 (fase 5) nunca são reabertos. Faz `flush`, nunca `commit` (o chamador controla a transação).
+
+Superação (contrato com a fase 5): avaliações do mesmo listing são serializadas por
+`SELECT ... FOR UPDATE` na linha do listing. Ao avaliar um snapshot, os deals não terminais
+(`candidate`/`review`/`approved`) de snapshots ANTERIORES do listing viram `expired` com o
+motivo `superseded`; se já existe deal de um snapshot POSTERIOR, o próprio deal avaliado
+nasce `expired`/`superseded`. Assim há no máximo um deal "vivo" por listing: o do último
+snapshot avaliado.
 """
 
 from dataclasses import dataclass
@@ -10,7 +17,7 @@ from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, or_, select, text, tuple_
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
@@ -21,12 +28,27 @@ from app.curation.decision import decide
 from app.curation.facts import SnapshotFacts
 from app.curation.gates import check_approval_blockers, check_gates
 from app.curation.models import Coupon, Deal, DealScore
+from app.curation.reasons import Reason
 from app.curation.score import score_components, total_score
 from app.pricing.coupons import apply_coupon
 from app.pricing.models import PriceSnapshot
 from app.pricing.stats import price_stats
 
 TERMINAL_STATUSES = frozenset({"published", "expired"})
+
+_EXPIRE_OLDER = text(
+    """
+    UPDATE deal d
+       SET status = 'expired',
+           rejection_reasons = array_append(d.rejection_reasons, 'superseded')
+      FROM price_snapshot s
+     WHERE s.id = d.snapshot_id
+       AND d.listing_id = :listing_id
+       AND d.id <> :deal_id
+       AND d.status IN ('candidate', 'review', 'approved')
+       AND (s.observed_at, s.id) < (:observed_at, :snapshot_id)
+    """
+)
 
 
 class SnapshotNotFound(LookupError):
@@ -182,6 +204,8 @@ def evaluate_snapshot(
     app_env: str,
 ) -> DealDecision:
     facts, rules = load_facts(session, snapshot_id, config=config, now=now)
+    # Serializa avaliações do mesmo listing (superação sem corrida).
+    session.execute(select(Listing.id).where(Listing.id == facts.listing_id).with_for_update())
 
     session.execute(
         pg_insert(Deal)
@@ -225,9 +249,35 @@ def evaluate_snapshot(
         cfg=config,
         blockers=blockers,
     )
+    reason_codes = [r.value for r in reasons]
+    final_status: str = status
+    newer = session.scalar(
+        select(func.count())
+        .select_from(Deal)
+        .join(PriceSnapshot, PriceSnapshot.id == Deal.snapshot_id)
+        .where(
+            Deal.listing_id == facts.listing_id,
+            Deal.id != deal.id,
+            tuple_(PriceSnapshot.observed_at, PriceSnapshot.id)
+            > tuple_(facts.observed_at, facts.snapshot_id),
+        )
+    )
+    if newer:
+        final_status = "expired"
+        reason_codes.append(Reason.SUPERSEDED.value)
+    else:
+        session.execute(
+            _EXPIRE_OLDER,
+            {
+                "listing_id": facts.listing_id,
+                "deal_id": deal.id,
+                "observed_at": facts.observed_at,
+                "snapshot_id": facts.snapshot_id,
+            },
+        )
 
-    deal.status = status
-    deal.rejection_reasons = [r.value for r in reasons]
+    deal.status = final_status
+    deal.rejection_reasons = reason_codes
     deal.score = score
     deal.confidence = confidence.total
     deal.scoring_version = config.version
@@ -261,9 +311,9 @@ def evaluate_snapshot(
     return DealDecision(
         deal_id=deal.id,
         snapshot_id=facts.snapshot_id,
-        status=status,
+        status=final_status,
         score=score,
         confidence=confidence.total,
-        reasons=tuple(r.value for r in reasons),
+        reasons=tuple(reason_codes),
         scoring_version=config.version,
     )

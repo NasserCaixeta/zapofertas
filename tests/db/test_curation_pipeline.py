@@ -50,13 +50,15 @@ def test_pipeline_twice_produces_expected_distribution(db_session, session_facto
 
     deals = db_session.scalars(select(Deal)).all()
     assert len(deals) == _count(db_session, PriceSnapshot) == 128
-    assert Counter(d.status for d in deals) == {"review": 60, "rejected": 68}
+    # os 30 review da 1ª rodada foram superados pelos snapshots da 2ª (rejected não é tocado)
+    assert Counter(d.status for d in deals) == {"review": 30, "expired": 30, "rejected": 68}
     reasons = Counter(r for d in deals for r in d.rejection_reasons)
     assert reasons["unavailable"] == 24
     assert reasons["accessory"] == 24
     assert reasons["below_sane_price"] == 24
     assert reasons["shipping_unknown_international"] == 32
     assert reasons["low_confidence"] == 60
+    assert reasons["superseded"] == 30
     assert all(d.scoring_version == CURATION.config.version for d in deals)
     assert all(d.score is not None and d.score_breakdown is not None for d in deals)
     total = Counter()
