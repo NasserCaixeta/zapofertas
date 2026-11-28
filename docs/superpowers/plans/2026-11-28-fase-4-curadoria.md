@@ -86,9 +86,9 @@ Fórmulas (p = `comparable_price`, preço final):
 - `category_relevance`: `rules.relevance`.
 - `shipping`: desconhecido → 0.3; 0 → 1; senão `clamp(1 − (frete/p)/max_share)` (0.10).
 
-- [ ] **Step 1: testes table-driven** por componente (casos com valores exatos: mediana 1000 e p 850 → 0.5000; p 700 → 1; p 1100 → 0; sem histórico e De/Por 5499→3999 → 0.2273 (= 0.25 × 0.9093); mínimo 1000, p 1075 → 0.5000; pares [900, 1000, 1000, 1200] com p 1000 → 0.5000; rating 4.8 sem contagem com 4100 vendas → 0.8312; sem rating → prior 4.3 → 0.5333…); `test_total_is_floor_of_weighted_sum`; `test_total_deterministic_and_bounded` (todos 1 → 100; todos 0 → 0); `test_list_price_alone_cannot_reach_review` (De/Por 90% de desconto, resto neutro → score < 60).
-- [ ] **Step 2–4:** FAIL → implementar → PASS + ruff.
-- [ ] **Step 5:** commit `feat(curation): componentes e total do Deal Score`.
+- [x] **Step 1: testes table-driven** por componente (casos com valores exatos: mediana 1000 e p 850 → 0.5000; p 700 → 1; p 1100 → 0; sem histórico e De/Por 5499→3999 → 0.2273 (= 0.25 × 0.9093); mínimo 1000, p 1075 → 0.5000; pares [900, 1000, 1000, 1200] com p 1000 → 0.5000; rating 4.8 sem contagem com 4100 vendas → 0.8312; sem rating → prior 4.3 → 0.5333…); `test_total_is_floor_of_weighted_sum`; `test_total_deterministic_and_bounded` (todos 1 → 100; todos 0 → 0); `test_list_price_alone_cannot_reach_review` (De/Por 90% de desconto, resto neutro → score < 60).
+- [x] **Step 2–4:** FAIL → implementar → PASS + ruff.
+- [x] **Step 5:** commit `feat(curation): componentes e total do Deal Score`.
 
 ### Task 4: Confiança e regra de decisão
 
