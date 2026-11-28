@@ -9,11 +9,14 @@ from celery.signals import before_task_publish, setup_logging, task_prerun
 from app.core.config import get_settings
 from app.core.logging import bind_correlation_id, configure_logging, correlation_id
 from app.curation.config import load_scoring_config
+from app.publishing.config import load_publishing_config
 from app.tasks.schedule import build_beat_schedule, build_task_annotations
 
 _settings = get_settings()
 # Config de curadoria inválida impede o worker/beat de subir (ScoringConfigError).
 load_scoring_config(_settings.scoring_config_path)
+# Idem para a config de publicação (PublishingConfigError).
+load_publishing_config(_settings.publishing_config_path)
 
 celery_app = Celery(
     "zapofertas",

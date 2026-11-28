@@ -19,6 +19,7 @@ MarketplaceCode = Literal["shopee", "aliexpress", "amazon", "mercadolivre"]
 MARKETPLACE_CODES: tuple[MarketplaceCode, ...] = ("shopee", "aliexpress", "amazon", "mercadolivre")
 
 DEFAULT_SCORING_PATH = Path(__file__).resolve().parents[2] / "config" / "scoring.yaml"
+DEFAULT_PUBLISHING_PATH = Path(__file__).resolve().parents[2] / "config" / "publishing.yaml"
 
 AppEnv = Literal["local", "test", "staging", "production"]
 LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
@@ -74,6 +75,12 @@ class Settings(BaseSettings):
 
     # Curadoria (design §8): pesos, limiares e listas versionados em YAML.
     scoring_config_path: Path = DEFAULT_SCORING_PATH
+
+    # Publicação (fase 5): regras anti-spam, allowlist de links e templates em YAML.
+    publishing_config_path: Path = DEFAULT_PUBLISHING_PATH
+    publishing_enqueue_interval_s: int = Field(default=300, ge=30)
+    publishing_dispatch_interval_s: int = Field(default=30, ge=5)
+    publishing_reap_interval_s: int = Field(default=300, ge=30)
 
     @field_validator("log_level", mode="before")
     @classmethod

@@ -1,0 +1,79 @@
+# Publicação (fase 5): regras anti-spam/dedup, allowlist de links de afiliado e templates.
+# Mude `version` a cada alteração. Valores decimais SEMPRE entre aspas (float é recusado).
+# Limites por canal (daily_limit, min_interval_s, active_hours, paused) ficam na tabela `channel`.
+version: "2026-11-28.1"
+# Fuso das janelas de horário (`channel.active_hours`) e do "dia" do limite diário.
+timezone: America/Sao_Paulo
+
+rules:
+  # Mesmo listing no mesmo canal: não republicar antes disto...
+  min_republish_hours: 24
+  # ...salvo queda do preço final >= 5% vs a última publicação ou cupom novo.
+  republish_price_drop_pct: "0.05"
+  # Mesmo produto (outro listing) no mesmo canal: no máximo 1 publicação nesta janela.
+  product_window_hours: 12
+  # Jitter máximo somado ao `min_interval_s` do canal (determinístico por publicação).
+  jitter_max_s: 90
+  # Revalidação just-in-time: snapshot do deal mais velho que isto não é publicado.
+  snapshot_max_age_minutes: 60
+  # Publicação em `sending` há mais que isto vira `unknown` (nunca reenviada).
+  reaper_sending_timeout_minutes: 10
+  # Tentativas (failed_retryable) antes de `failed`; backoff exponencial base/teto.
+  max_attempts: 3
+  retry_backoff_base_s: 60
+  retry_backoff_max_s: 1800
+  # Lotes por execução das tasks.
+  dispatch_batch_size: 20
+  enqueue_batch_size: 200
+
+affiliate:
+  # Sub ID de campanha (os outros são o canal `ch<id>` e o deal).
+  campaign: zapofertas
+  # Host dos links dos conectores mock: só aceito para deal mock em canal dry_run.
+  mock_host: mock.zapofertas.invalid
+  # Hosts aceitos por marketplace (exato ou subdomínio), sempre https.
+  allowed_hosts:
+    shopee: [shopee.com.br, shope.ee]
+    aliexpress: [aliexpress.com]
+    amazon: [amazon.com.br, amzn.to]
+    mercadolivre: [mercadolivre.com.br, mercadolivre.com]
+
+# Templates: uma linha some se algum campo dela estiver vazio. O rodapé obrigatório
+# ("Link de afiliado..." e "Publicidade | Preço sujeito a alteração.") é anexado pelo código.
+# Campos: title, final_price, price_note, reference_price, reference_label, discount_pct,
+# coupon_code, conditions, store, seller, affiliate_link, list_price (o "De" do
+# marketplace; só use com rótulo explícito, ex.: 'Preço "de" anunciado pela loja: {list_price}').
+templates:
+  default:
+    format: whatsapp
+    lines:
+      - "*{title}*"
+      - ""
+      - "Preço final: *{final_price}* ({price_note})"
+      - "Referência: {reference_price} ({reference_label})"
+      - "Abaixo da referência: {discount_pct}"
+      - "Cupom: {coupon_code}"
+      - "Condições: {conditions}"
+      - "Loja: {store}"
+      - "Vendedor: {seller}"
+      - ""
+      - "{affiliate_link}"
+  telegram:
+    format: telegram_html
+    lines:
+      - "<b>{title}</b>"
+      - ""
+      - "Preço final: <b>{final_price}</b> ({price_note})"
+      - "Referência: {reference_price} ({reference_label})"
+      - "Abaixo da referência: {discount_pct}"
+      - "Cupom: <code>{coupon_code}</code>"
+      - "Condições: {conditions}"
+      - "Loja: {store}"
+      - "Vendedor: {seller}"
+      - ""
+      - "{affiliate_link}"
+
+channel_templates:
+  whatsapp_group: default
+  telegram_channel: telegram
+  dry_run: default

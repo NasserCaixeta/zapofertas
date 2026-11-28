@@ -48,9 +48,9 @@
 - `TemplateConfig`: `format: Literal["whatsapp","telegram_html","plain"]`, `lines: list[str]`; validação: só campos de `TEMPLATE_FIELDS` (sem `.`/`[`/conversão), `{affiliate_link}` obrigatório em alguma linha.
 - `Settings.publishing_config_path: Path`, `publishing_enqueue_interval_s:int=300 (≥30)`, `publishing_dispatch_interval_s:int=30 (≥5)`, `publishing_reap_interval_s:int=300 (≥30)`.
 
-- [ ] **Step 1: testes que falham** — `test_default_file_loads` (versão, regras default, templates `default`/`telegram`, `channel_templates` cobre os 3 tipos); `test_float_rejected`; `test_unknown_field_in_template_rejected` (`{title.upper}` e `{nope}`); `test_template_requires_affiliate_link`; `test_channel_template_must_exist`; `test_bad_timezone_rejected`; `test_settings_defaults`.
-- [ ] **Step 2:** FAIL (ImportError). **Step 3:** implementar; worker carrega no import. **Step 4:** PASS + ruff.
-- [ ] **Step 5:** commit `feat(publishing): config de publicação versionada e validada`.
+- [x] **Step 1: testes que falham** — `test_default_file_loads` (versão, regras default, templates `default`/`telegram`, `channel_templates` cobre os 3 tipos); `test_float_rejected`; `test_unknown_field_in_template_rejected` (`{title.upper}` e `{nope}`); `test_template_requires_affiliate_link`; `test_channel_template_must_exist`; `test_bad_timezone_rejected`; `test_settings_defaults`.
+- [x] **Step 2:** FAIL (ImportError). **Step 3:** implementar; worker carrega no import. **Step 4:** PASS + ruff.
+- [x] **Step 5:** commit `feat(publishing): config de publicação versionada e validada`.
 
 ### Task 2: Kill switch (Settings + Redis) e CLI
 
