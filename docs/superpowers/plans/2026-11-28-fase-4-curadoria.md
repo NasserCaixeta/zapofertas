@@ -272,8 +272,11 @@ numeração é a da revisão. `config/scoring.yaml` foi de `2026-11-28.1` para `
    pedida ou ela não existe. Commit `240fe3e`. Efeito colateral não tratado: um listing descoberto em
    duas categorias tem a categoria sobrescrita pela última descoberta (o upsert faz `COALESCE` com o
    valor novo).
-10. **M3 e M5 — débito registrado, não corrigido.** O pedido de correção não trouxe a descrição
-    destes dois achados; ficam pendentes conforme o relatório da revisão.
+10. **M3 e M5 — débito registrado, não corrigido.**
+    - M3 (performance): ~8 queries por snapshot avaliado; `price_stats` carrega para Python até ~4.300
+      snapshots/listing (90 dias a cada 30 min) a cada avaliação; um `deal` + `deal_score` JSONB por
+      snapshot. Aceitável no MVP; considerar mediana em SQL ou cache por listing/run.
+    - M5: `coupon_expired` é aproximado (o snapshot não guarda o cupom aplicado) — custo aceito.
 
 Outros débitos que ficam: não há backfill automático de snapshots sem deal; `seller.reputation_score`
 continua sem fonte; o `coupon_expired` segue aproximado (o snapshot não guarda o cupom aplicado).
