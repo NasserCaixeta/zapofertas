@@ -84,17 +84,28 @@ class ErrorRecorder:
         self.count = 0
 
     def __call__(self, err: ConnectorError) -> None:
-        self.count += 1
-        with self.session_factory() as session:
-            record_integration_error(
-                session,
-                marketplace_id=self.marketplace_id,
-                collection_run_id=self.run_id,
-                exc=err,
+        """Conta só o que gravou: se falhar, o serviço grava/conta a exceção quando ela subir."""
+        try:
+            with self.session_factory() as session:
+                record_integration_error(
+                    session,
+                    marketplace_id=self.marketplace_id,
+                    collection_run_id=self.run_id,
+                    exc=err,
+                    operation=err.operation,
+                    context=self.context,
+                )
+                session.commit()
+            self.count += 1
+        except Exception:  # nunca propaga ao conector; o erro original segue seu curso
+            with suppress(AttributeError):
+                setattr(err, RECORDED_ATTR, False)
+            log.exception(
+                "integration_error_not_recorded",
                 operation=err.operation,
-                context=self.context,
+                run_id=self.run_id,
+                marketplace=err.marketplace,
             )
-            session.commit()
 
 
 def make_error_hook(
