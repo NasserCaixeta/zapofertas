@@ -171,6 +171,17 @@ def test_migration_0004_adds_category_id(db_session):
     assert "category_id" in cols
 
 
+def test_migration_0004_downgrade_and_upgrade(alembic_runner, db_engine):
+    def columns():
+        return {c["name"] for c in inspect(db_engine).get_columns("collection_run")}
+
+    alembic_runner.downgrade("0003")
+    assert "category_id" not in columns()
+    alembic_runner.upgrade("0004")
+    assert "category_id" in columns()
+    alembic_runner.upgrade("head")
+
+
 class _Orig(Exception):
     def __init__(self, sqlstate):
         super().__init__(sqlstate)

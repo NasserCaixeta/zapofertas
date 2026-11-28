@@ -20,13 +20,21 @@ GPU = CategorySpec(slug="placas-de-video", name="Placas de vídeo")
 
 
 class _Session:
+    def __init__(self):
+        self.commits = 0
+
     def commit(self):
-        self.committed = True
+        self.commits += 1
+
+
+SESSIONS: list[_Session] = []
 
 
 @contextmanager
 def _session():
-    yield _Session()
+    session = _Session()
+    SESSIONS.append(session)
+    yield session
 
 
 @pytest.fixture
@@ -111,10 +119,16 @@ def test_watchlist_task_uses_lock(fake_deps, monkeypatch):
 def test_retention_task_commits(fake_deps, monkeypatch):
     from app.pricing.retention import RetentionResult
 
-    monkeypatch.setattr(
-        maintenance_tasks, "apply_retention", lambda session, *, now: RetentionResult(3, 2)
-    )
+    used = []
+
+    def fake_apply(session, *, now):
+        used.append(session)
+        assert session.commits == 0  # o commit vem depois da retenção
+        return RetentionResult(3, 2)
+
+    monkeypatch.setattr(maintenance_tasks, "apply_retention", fake_apply)
     assert maintenance_tasks.retention.run() == {"raw_cleared": 3, "snapshots_deleted": 2}
+    assert len(used) == 1 and used[0].commits == 1
 
 
 def test_beat_schedule_uses_settings(base_env, monkeypatch):
