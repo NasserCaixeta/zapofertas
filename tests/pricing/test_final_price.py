@@ -66,3 +66,29 @@ def test_rates_come_from_config():
 def test_results_are_decimal_with_two_places():
     r = _final(price=Decimal("199.99"), international=True)
     assert isinstance(r.final_price, Decimal) and r.final_price.as_tuple().exponent == -2
+
+
+ODD = replace(CFG, usd_brl=Decimal("5.4321"))
+
+
+def test_usd_value_is_rounded_to_cents_before_threshold():
+    # US$ 50,00 × 5,4321 = 271,605 → 271,61 em BRL; 271,61 / 5,4321 = 50,0009 → deve ser isento
+    taxes = estimate_import_taxes(Decimal("271.61"), ODD)
+    assert taxes == (Decimal("271.61") * Decimal("0.18") / Decimal("0.82")).quantize(
+        Decimal("0.01")
+    )
+
+
+def test_original_usd_value_wins_over_converted():
+    assert estimate_import_taxes(
+        Decimal("271.62"), ODD, customs_value_usd=Decimal("50.00")
+    ) == estimate_import_taxes(Decimal("271.62"), replace(ODD, ii_rate_above=Decimal("0")))
+    r = compute_final_price(
+        price=Decimal("271.62"),
+        price_with_coupon=None,
+        shipping_cost=None,
+        international=True,
+        cfg=ODD,
+        customs_value_usd=Decimal("50.00"),
+    )
+    assert r.final_price < Decimal("400")  # sem II de 60%

@@ -273,3 +273,21 @@ def test_update_without_seller_keeps_existing_seller(db_session, shopee, gpu):
     listing = db_session.get(Listing, first.listing_id)
     db_session.refresh(listing)
     assert listing.seller_id is not None
+
+
+def test_usd_item_at_threshold_is_exempt_with_odd_rate(db_session, aliexpress, gpu):
+    from dataclasses import replace
+
+    odd = replace(PRICING, usd_brl=Decimal("5.4321"))
+    raw = mk_raw(
+        "aliexpress",
+        "usd50",
+        currency="USD",
+        price=Decimal("50.00"),
+        list_price=None,
+        international=True,
+    )
+    r = normalize_listing(db_session, raw, marketplace_id=aliexpress.id, pricing=odd, now=utcnow())
+    snap = db_session.get(PriceSnapshot, r.snapshot_id)
+    assert snap.price == Decimal("271.61")
+    assert snap.estimated_taxes == Decimal("59.62")  # só ICMS: 271,61 × 0,18 / 0,82

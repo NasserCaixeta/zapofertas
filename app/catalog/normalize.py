@@ -120,6 +120,7 @@ def normalize_listing(
         shipping_cost=shipping,
         international=raw.international,
         cfg=pricing,
+        customs_value_usd=_customs_value_usd(raw, price_with_coupon),
     )
     snapshot = PriceSnapshot(
         listing_id=listing_id,
@@ -148,6 +149,17 @@ def normalize_listing(
         product_id=product_id,
         created=bool(inserted),  # xmax = 0 → linha inserida (não atualizada) por este upsert
     )
+
+
+def _customs_value_usd(raw: RawListing, price_with_coupon: Decimal | None) -> Decimal | None:
+    """Valor aduaneiro em USD original (faixa de US$ 50 sem erro de conversão).
+
+    Só quando o item veio em USD e sem cupom (o cupom é em BRL): nos demais casos a
+    faixa usa a conversão arredondada a centavos.
+    """
+    if (raw.currency or "").upper() != "USD" or price_with_coupon is not None:
+        return None
+    return raw.price + (raw.shipping_cost or Decimal("0"))
 
 
 def _amounts_in_brl(

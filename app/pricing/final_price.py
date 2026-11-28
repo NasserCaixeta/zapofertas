@@ -53,9 +53,18 @@ class PriceBreakdown:
     final_price: Decimal
 
 
-def estimate_import_taxes(customs_value_brl: Decimal, cfg: PricingConfig) -> Decimal:
+def estimate_import_taxes(
+    customs_value_brl: Decimal, cfg: PricingConfig, *, customs_value_usd: Decimal | None = None
+) -> Decimal:
+    """`customs_value_usd`: valor original em USD, quando o item veio em USD.
+
+    Sem ele, o valor em USD é a conversão do BRL arredondada a centavos — sem o
+    arredondamento, um item de US$ 50,00 convertido com câmbio "quebrado" (5,4321 →
+    R$ 271,61) voltaria como US$ 50,0009 e sairia da faixa isenta.
+    """
     value = customs_value_brl
-    if value / cfg.usd_brl <= cfg.ii_threshold_usd:
+    usd = customs_value_usd if customs_value_usd is not None else value / cfg.usd_brl
+    if quantize_money(usd) <= cfg.ii_threshold_usd:
         ii = value * cfg.ii_rate_below
     else:
         ii = max(Decimal("0"), value * cfg.ii_rate_above - cfg.ii_deduction_usd * cfg.usd_brl)
@@ -70,10 +79,15 @@ def compute_final_price(
     shipping_cost: Decimal | None,
     international: bool,
     cfg: PricingConfig,
+    customs_value_usd: Decimal | None = None,
 ) -> PriceBreakdown:
     base = price_with_coupon if price_with_coupon is not None else price
     customs_value = base + (shipping_cost or Decimal("0"))
-    taxes = estimate_import_taxes(customs_value, cfg) if international else None
+    taxes = (
+        estimate_import_taxes(customs_value, cfg, customs_value_usd=customs_value_usd)
+        if international
+        else None
+    )
     return PriceBreakdown(
         estimated_taxes=taxes,
         final_price=quantize_money(customs_value + (taxes or Decimal("0"))),
