@@ -105,9 +105,9 @@
 - Regras: linha com algum campo vazio/None é omitida; linhas em branco consecutivas colapsam; rodapé sempre anexado. Campos externos (título, vendedor, cupom) saneados: controle/quebras → espaço, espaços colapsados, título ≤ 150 chars com `…`; escaping por formato: `whatsapp` remove `*_~\``, `telegram_html` → `html.escape`, `plain` nada. `discount_pct` = `floor((ref − final)/ref × 100)` exibido como `23%` só se ≥ 1. `price_note`: impostos estimados → "inclui impostos de importação estimados"; frete `None` → "frete não incluso"; 0 → "frete grátis"; > 0 → "frete incluso". Condições → rótulos (`app_only` "só no app", `pix` "pagamento via Pix", `new_users` "só para novos usuários", `members` "só para membros/assinantes").
 - Produces: `load_message_data(session, *, deal_id: int, affiliate_url: str, now: datetime) -> MessageData` — referência = menor entre `inputs.median_30d`/`median_90d` do `deal_score` (janela 30 ou 90); cupom só se `snapshot.coupon_code` e `find_public_coupon(..., data_origin=deal.data_origin)` vigente em `now`.
 
-- [ ] **Step 1: testes** — mensagem completa (todas as linhas e rodapé, valores pt-BR); `test_missing_coupon_and_image`; `test_no_reference_drops_lines`; `test_title_cannot_inject_markup_or_lines` (whatsapp e telegram_html); `test_list_price_only_when_template_labels_it`; `test_footer_always_present_even_if_template_omits`; banco: referência = menor mediana, cupom expirado não aparece, cupom de outra origem não aparece.
-- [ ] **Step 2–4:** FAIL → implementar → PASS + ruff.
-- [ ] **Step 5:** commit `feat(publishing): templates de mensagem pt-BR com escaping e dados verificados`.
+- [x] **Step 1: testes** — mensagem completa (todas as linhas e rodapé, valores pt-BR); `test_missing_coupon_and_image`; `test_no_reference_drops_lines`; `test_title_cannot_inject_markup_or_lines` (whatsapp e telegram_html); `test_list_price_only_when_template_labels_it`; `test_footer_always_present_even_if_template_omits`; banco: referência = menor mediana, cupom expirado não aparece, cupom de outra origem não aparece.
+- [x] **Step 2–4:** FAIL → implementar → PASS + ruff.
+- [x] **Step 5:** commit `feat(publishing): templates de mensagem pt-BR com escaping e dados verificados`.
 
 ### Task 6: Regras puras (bucket, chave, janela, limites, republicação)
 
