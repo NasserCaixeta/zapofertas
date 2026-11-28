@@ -60,9 +60,9 @@
 **Interfaces:**
 - Produces: `KILL_SWITCH_KEY = "zapofertas:kill_switch"`; `set_kill_switch(redis, on: bool, *, reason: str | None = None, now: datetime | None = None) -> None` (on → `SET` JSON `{"on": true, "at": iso, "reason": ...}`; off → `DEL`); `KillSwitchStatus(settings_flag: bool, redis_flag: bool | None, active: bool, detail: dict | None)` com `redis_flag=None` = Redis indisponível; `kill_switch_status(settings, redis) -> KillSwitchStatus`; `is_publishing_blocked(settings, redis) -> bool` (fail-closed); `main(argv, *, settings=None, redis=None) -> int` (`on|off|status`, `--reason`; exit 0, 2 em erro de uso ou Redis fora em `on`/`off`).
 
-- [ ] **Step 1: testes** com `fakeredis`: off por default; Redis on bloqueia; Settings on bloqueia mesmo com Redis off; Redis com erro (`ConnectionError`) → `active=True, redis_flag=None`; CLI `on --reason teste` / `status` imprime `ATIVO` e motivo / `off`.
-- [ ] **Step 2–4:** FAIL → implementar → PASS + ruff.
-- [ ] **Step 5:** commit `feat(publishing): kill switch com dupla checagem e CLI`.
+- [x] **Step 1: testes** com `fakeredis`: off por default; Redis on bloqueia; Settings on bloqueia mesmo com Redis off; Redis com erro (`ConnectionError`) → `active=True, redis_flag=None`; CLI `on --reason teste` / `status` imprime `ATIVO` e motivo / `off`.
+- [x] **Step 2–4:** FAIL → implementar → PASS + ruff.
+- [x] **Step 5:** commit `feat(publishing): kill switch com dupla checagem e CLI`.
 
 ### Task 3: Migration 0007 (outbox enriquecido, cupom e condições no snapshot)
 
