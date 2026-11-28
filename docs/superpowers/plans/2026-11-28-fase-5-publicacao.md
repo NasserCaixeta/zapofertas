@@ -90,9 +90,9 @@
 - Produces: `generate_affiliate_link(connector: MarketplaceConnector | None, *, canonical_url, marketplace, data_origin, channel: ChannelRef, deal_id: int, cfg) -> LinkOutcome` — sem conector/capability → `affiliate_unsupported` (não retryable); exceção do conector → `affiliate_link_failed` (retryable); URL ou short_url inválida → `affiliate_link_invalid`. `SubIds(channel=f"ch{channel.id}", campaign=cfg.campaign, deal_id=deal_id)`.
 - Produces: `persist_affiliate_link(session, outcome, *, deal_id, channel_id, now) -> AffiliateLink` (`status` `valid` com `validated_at=now` ou `invalid`); `find_link(session, deal_id, channel_id) -> AffiliateLink | None` (mais recente).
 
-- [ ] **Step 1: testes** — table-driven de `validate_affiliate_url` (https shopee ok, subdomínio ok, `evilshopee.com.br` recusado, http, userinfo, porta, mock host em canal real/deal real recusado, mock host em dry_run+mock ok); `generate` com MercadoLivreMock (sem capability), conector que levanta, conector que devolve host fora da allowlist, ShopeeMock ok com sub_ids `["ch7","zapofertas","42"]`; banco: persistência válida/inválida.
-- [ ] **Step 2–4:** FAIL → implementar → PASS + ruff.
-- [ ] **Step 5:** commit `feat(affiliate): geração e validação de link de afiliado por marketplace`.
+- [x] **Step 1: testes** — table-driven de `validate_affiliate_url` (https shopee ok, subdomínio ok, `evilshopee.com.br` recusado, http, userinfo, porta, mock host em canal real/deal real recusado, mock host em dry_run+mock ok); `generate` com MercadoLivreMock (sem capability), conector que levanta, conector que devolve host fora da allowlist, ShopeeMock ok com sub_ids `["ch7","zapofertas","42"]`; banco: persistência válida/inválida.
+- [x] **Step 2–4:** FAIL → implementar → PASS + ruff.
+- [x] **Step 5:** commit `feat(affiliate): geração e validação de link de afiliado por marketplace`.
 
 ### Task 5: Mensagem (template, escaping, dados verificados)
 
