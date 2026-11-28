@@ -119,9 +119,9 @@ Regras (decididas):
 
 Regras: sem `DISCOVER_DEALS` nem `SEARCH` → `skipped`, sem run. Marketplace sem linha no banco → `failed`, run não criado, log `marketplace_not_seeded`. Run criado e commitado como `running` (kind `"discover"`, `category_id`, `data_origin` do conector); exceção em `discover()` → `IntegrationError` (se o hook ainda não gravou) + `failed`; cada item em savepoint, `NormalizationError`/`SQLAlchemyError` → `IntegrationError(operation="normalize")`; status final: 0 erros → `succeeded`; erros e ≥1 item gravado → `partial`; erros e nenhum gravado → `failed`. `finished_at`, `items_seen`, `items_new`, `error_count` sempre gravados (bloco `finally` em sessão nova se a anterior quebrou).
 
-- [ ] **Step 1: testes** (conectores stub em memória): `test_run_records_counts_and_succeeds`; `test_running_twice_does_not_duplicate_listings`; `test_failing_marketplace_does_not_affect_others` (stub que levanta `UpstreamError` + mock bom em `discover_all`); `test_unexpected_exception_marks_failed_with_error_row`; `test_bad_item_gives_partial`; `test_connector_without_discover_capability_is_skipped` (`NotImplementedConnector`); `test_error_hook_records_once` (hook grava, exceção relevantada não duplica); `test_migration_0004_adds_category_id`.
-- [ ] **Step 2:** rodar → FAIL. **Step 3:** implementar. **Step 4:** PASS + suíte + ruff; `alembic check` limpo contra o banco de teste.
-- [ ] **Step 5:** commit `feat(discovery): serviço de descoberta com CollectionRun, erros e isolamento`.
+- [x] **Step 1: testes** (conectores stub em memória): `test_run_records_counts_and_succeeds`; `test_running_twice_does_not_duplicate_listings`; `test_failing_marketplace_does_not_affect_others` (stub que levanta `UpstreamError` + mock bom em `discover_all`); `test_unexpected_exception_marks_failed_with_error_row`; `test_bad_item_gives_partial`; `test_connector_without_discover_capability_is_skipped` (`NotImplementedConnector`); `test_error_hook_records_once` (hook grava, exceção relevantada não duplica); `test_migration_0004_adds_category_id`.
+- [x] **Step 2:** rodar → FAIL. **Step 3:** implementar. **Step 4:** PASS + suíte + ruff; `alembic check` limpo contra o banco de teste.
+- [x] **Step 5:** commit `feat(discovery): serviço de descoberta com CollectionRun, erros e isolamento`.
 
 ### Task 5: Watchlist
 

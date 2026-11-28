@@ -126,3 +126,10 @@ def listing(db_session, shopee) -> Listing:
     db_session.add(item)
     db_session.flush()
     return item
+
+
+@pytest.fixture
+def session_factory(db_session):
+    """Fábrica de sessões na mesma conexão/transação do teste (commit = savepoint)."""
+    conn = db_session.connection()
+    return lambda: Session(bind=conn, join_transaction_mode="create_savepoint")
