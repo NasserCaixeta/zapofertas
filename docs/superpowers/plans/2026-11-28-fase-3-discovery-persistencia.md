@@ -133,9 +133,9 @@ Regras: sem `DISCOVER_DEALS` nem `SEARCH` → `skipped`, sem run. Marketplace se
 - Consumes: `normalize_listing`, `record_integration_error`, `RunSummary`.
 - Produces: `due_watchlist(session, *, now: datetime) -> list[tuple[WatchlistItem, str]]` (itens ativos cujo último snapshot é mais antigo que `interval_minutes` ou inexistente; devolve com o código do marketplace) e `refresh_watchlist(session_factory, registry, *, pricing, now=utcnow) -> list[RunSummary]` — um run `kind="watchlist"` por marketplace com itens vencidos; sem `GET_ITEM` → `skipped`; `get_item → None` conta como visto, loga `watchlist_item_missing`, não grava snapshot nem desativa; erro por item → `IntegrationError` (`operation="get_item"`).
 
-- [ ] **Step 1: testes**: `test_due_respects_interval`; `test_refresh_appends_snapshot_for_due_items`; `test_not_due_item_untouched`; `test_missing_item_logged_not_deactivated`; `test_marketplace_without_get_item_skipped`.
-- [ ] **Step 2–4:** FAIL → implementar → PASS + ruff.
-- [ ] **Step 5:** commit `feat(discovery): re-consulta da watchlist por intervalo`.
+- [x] **Step 1: testes**: `test_due_respects_interval`; `test_refresh_appends_snapshot_for_due_items`; `test_not_due_item_untouched`; `test_missing_item_logged_not_deactivated`; `test_marketplace_without_get_item_skipped`.
+- [x] **Step 2–4:** FAIL → implementar → PASS + ruff.
+- [x] **Step 5:** commit `feat(discovery): re-consulta da watchlist por intervalo`.
 
 ### Task 6: Estatísticas de preço por listing
 
