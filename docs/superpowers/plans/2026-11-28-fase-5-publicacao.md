@@ -122,9 +122,9 @@
 - Produces: `LastPublication(at, final_price, coupon_code, status)`; `republish_decision(last, *, final_price, coupon_code, now, rules) -> PublishReason | None` (None = pode): fila ativa (`pending/sending/failed_retryable`) → `listing_already_queued`; ≥ `min_republish_hours` → ok; queda ≥ `republish_price_drop_pct` → ok; cupom novo não nulo ≠ anterior → ok; senão `republish_too_soon`.
 - Produces: `retry_delay_s(attempts, base, max_s) = min(base·2^(attempts−1), max_s)`.
 
-- [ ] **Step 1: testes table-driven** — buckets (`1234.56→1230`, `99.90→99.9`, `7.49→7.49`, `1000→1000`, `0.05→0.05`, `12345.67→12300`); chave estável, muda com cupom/canal/bucket, cupom normalizado; janelas (diurna, noturna, limites, tz), `start==end` erro; jitter estável e ≤ max; republicação (cada ramo); backoff.
-- [ ] **Step 2–4:** FAIL → implementar → PASS + ruff.
-- [ ] **Step 5:** commit `feat(publishing): regras puras de dedup, janela, limites e idempotência`.
+- [x] **Step 1: testes table-driven** — buckets (`1234.56→1230`, `99.90→99.9`, `7.49→7.49`, `1000→1000`, `0.05→0.05`, `12345.67→12300`); chave estável, muda com cupom/canal/bucket, cupom normalizado; janelas (diurna, noturna, limites, tz), `start==end` erro; jitter estável e ≤ max; republicação (cada ramo); backoff.
+- [x] **Step 2–4:** FAIL → implementar → PASS + ruff.
+- [x] **Step 5:** commit `feat(publishing): regras puras de dedup, janela, limites e idempotência`.
 
 ### Task 7: Enfileiramento (outbox)
 
