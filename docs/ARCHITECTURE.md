@@ -47,10 +47,13 @@ flowchart LR
 
 - **Idempotência:** listing é único por `(marketplace_id, external_id)`; reprocessar atualiza
   título/imagem/URL/vendedor/`last_seen_at` e acrescenta um snapshot (histórico append-only).
-- **Isolamento:** cada (marketplace, categoria) roda em transação própria; cada item em
-  savepoint. Item ruim → `partial`; conector que levanta → `failed`; os demais seguem.
-- **Concorrência:** lock Redis `SET NX EX` com liberação só pelo dono (Lua); upserts e
-  identificadores de produto com `ON CONFLICT`, tolerando corrida entre marketplaces.
+- **Isolamento:** cada item é uma transação curta (commit por item); item ruim → `partial`;
+  conector que levanta → `failed`; os demais marketplaces/categorias seguem. Contadores do
+  run refletem só o que foi commitado.
+- **Concorrência:** lock Redis `SET NX EX` com liberação só pelo dono (Lua) e `time_limit` da
+  task abaixo do TTL; upserts e identificadores de produto com `ON CONFLICT`; `lock_timeout`
+  de 5 s e até 3 tentativas por item para deadlock/serialização/lock timeout — lotes
+  paralelos que compartilham GTINs ou listings completam sem erro (teste com 2 conexões).
 - **Origem mock × real:** seller, listing, snapshot e run herdam `data_origin` do conector; a
   origem de um listing nunca muda (item divergente é rejeitado com `OriginMismatch`), coerente
   com o trigger `price_snapshot_origin_guard`.
@@ -89,4 +92,5 @@ connector_error_hook(err: ConnectorError) -> None
   e acima de US$ 50 o preço final quase dobra (II 60% − US$ 20 + ICMS por dentro).
 - Frete: nenhum mock informa; `shipping_cost` desconhecido não entra no preço final.
 - Cupons: só os cadastrados em `coupon` (públicos e vigentes) são aplicados; a descoberta ainda
-  não cria cupons a partir do payload.
+  não cria cupons a partir do payload. Cupom que zeraria o preço não é aplicado
+  (`coupon_invalid`); CHECKs no banco (migration 0005) impedem valores fora de faixa.

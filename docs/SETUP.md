@@ -88,7 +88,9 @@ uv run alembic check                                     # schema == modelos?
 
 Enums Postgres são criados e dropados explicitamente nas migrations. A migration `0002` cria o
 trigger `publication_guard`, que rejeita no banco publicação de deal mock em canal real e
-publicação em canal não autorizado. A migration `0004` adiciona `collection_run.category_id`.
+publicação em canal não autorizado. A migration `0004` adiciona `collection_run.category_id`; a
+`0005` adiciona CHECKs em `coupon` (`discount_pct` 0..100, `discount_value` e `min_order` ≥ 0) e o
+índice `ix_collection_run_category_id`.
 A migration `0003` adiciona:
 
 - guarda em `deal`: `listing_id` igual ao do snapshot e `data_origin` igual em deal, snapshot e listing;
