@@ -63,6 +63,8 @@ class Deal(Base):
     scoring_version: Mapped[str | None] = mapped_column(String(32))
     data_origin: Mapped[str] = mapped_column(data_origin_enum)
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    # Instante da última avaliação da curadoria (métricas por dia; migration 0006).
+    evaluated_at: Mapped[datetime | None] = mapped_column(index=True)
 
     snapshot: Mapped["PriceSnapshot"] = relationship()
     listing: Mapped["Listing"] = relationship()
