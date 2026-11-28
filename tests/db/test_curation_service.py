@@ -53,7 +53,7 @@ def test_rich_history_drop_is_approved(db_session, shopee, gpu):
     assert breakdown.components["inputs"]["median_30d"] == "1000.00"
     assert breakdown.components["inputs"]["history_snapshots"] == 12
     assert breakdown.weights["score"]["discount_vs_median"] == 30
-    assert breakdown.weights["confidence"]["history_days"] == "0.30"
+    assert breakdown.weights["confidence"]["history_days"] == "0.40"
 
 
 def test_absurd_price_is_rejected_even_with_great_score(db_session, shopee, gpu):

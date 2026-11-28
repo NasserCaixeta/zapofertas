@@ -221,6 +221,7 @@ def evaluate_snapshot(
         score=score,
         confidence=confidence.total,
         history_snapshots=facts.history.snapshot_count,
+        history_days=facts.history.history_days,
         cfg=config,
         blockers=blockers,
     )

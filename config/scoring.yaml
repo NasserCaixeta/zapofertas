@@ -15,13 +15,14 @@
 # cada categoria vêm de category.config (config/categories.yaml); a lista global abaixo é
 # somada à da categoria (salvo `accessory_ignore_global: true` no config da categoria).
 
-version: "2026-11-28.2"
+version: "2026-11-28.3"
 
 thresholds:
   auto_min_score: 80            # approved exige score >= 80 ...
   auto_min_confidence: "0.70"   # ... e confiança >= 0.70 (abaixo disso = confiança baixa)
   review_min_score: 60          # review se score >= 60 ou confiança baixa; senão rejected
-  auto_min_history_snapshots: 3 # approved exige ao menos 3 snapshots anteriores
+  auto_min_history_snapshots: 3 # approved exige ao menos 3 snapshots anteriores ...
+  auto_min_history_days: 7      # ... cobrindo ao menos 7 dias (horas de histórico não bastam)
 
 gates:
   max_price_age_minutes: 60     # stale_price: preço observado há mais que isso
@@ -68,10 +69,13 @@ components:
     max_share: "0.10"           # frete >= 10% do preço final = 0
 
 confidence:
+  # Sem dias de histórico o máximo é 0.60 (< 0.70): snapshots + frescor + completude +
+  # produto não bastam. Na avaliação inline o frescor é sempre 1 (avalia-se no instante da
+  # observação), por isso tem peso baixo; ele só pesa em reavaliações posteriores.
   weights:
-    history_days: "0.30"
-    snapshots: "0.25"
-    freshness: "0.10"
+    history_days: "0.40"
+    snapshots: "0.20"
+    freshness: "0.05"
     completeness: "0.20"
     product_match: "0.15"
   target_history_days: 14

@@ -105,3 +105,20 @@ def test_i1_at_or_below_peer_median_can_be_approved(db_session, shopee, gpu):
 
     assert decision.status == "approved", decision
     assert decision.confidence == Decimal("1.00")
+
+
+# --- C2: histórico de poucas horas -------------------------------------------
+
+
+def test_c2_hours_of_history_is_not_approved(db_session, shopee, gpu):
+    listing = mk_listing(db_session, shopee, gpu)
+    for i in range(10):  # a cada 30 min nas últimas ~5 h: history_days = 0
+        mk_snapshot(db_session, listing, "5000.00", at=NOW - timedelta(minutes=30 * (10 - i)))
+    with_peers(db_session, shopee, gpu, listing, ["3600.00"])
+    snap = mk_snapshot(db_session, listing, "3500.00")
+
+    decision = evaluate(db_session, snap)
+
+    assert decision.status == "review"
+    assert "insufficient_history_days" in decision.reasons
+    assert decision.confidence < Decimal("0.70")

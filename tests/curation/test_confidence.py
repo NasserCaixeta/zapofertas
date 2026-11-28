@@ -18,14 +18,14 @@ def conf(app_env="local", now=NOW, **overrides):
 
 def test_no_history_confidence_below_auto():
     best = conf(history=make_stats(), **PEERS)
-    assert best.total == D("0.45")
+    assert best.total == D("0.40")
     assert best.total < CFG.thresholds.auto_min_confidence
     assert best.components["history_days"] == 0 and best.components["snapshots"] == 0
 
 
 def test_one_previous_snapshot_still_low():
     c = conf(history=make_stats(snapshot_count=1, history_days=0), **PEERS)
-    assert c.total == D("0.47")
+    assert c.total == D("0.42")
 
 
 def test_full_history_confidence():
@@ -78,10 +78,17 @@ def test_source_factor_by_env(app_env, source, origin, expected):
 def test_freshness_decays_with_age():
     c = conf(now=NOW + timedelta(minutes=30), history=rich_stats(), **PEERS)
     assert c.components["freshness"] == D("0.5000")
-    assert c.total == D("0.95")
+    assert c.total == D("0.97")
 
 
 def test_confidence_floors_not_rounds():
-    # 13/14 × 0.30 + 0.25 + 0.10 + 0.20 + 0 = 0.828571… → 0.82 (nunca 0.83)
+    # 13/14 × 0.40 + 0.20 + 0.05 + 0.20 + 0 = 0.821428… → 0.82 (nunca 0.83)
     c = conf(history=rich_stats(history_days=13, snapshot_count=10))
     assert c.total == D("0.82")
+
+
+def test_hours_of_history_cannot_reach_auto_confidence():
+    # muitos snapshots, frescor 1, tudo conhecido, com pares — mas 0 dias de histórico
+    c = conf(history=rich_stats(history_days=0, snapshot_count=50), **PEERS)
+    assert c.total == D("0.60")
+    assert c.total < CFG.thresholds.auto_min_confidence

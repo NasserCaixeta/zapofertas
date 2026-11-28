@@ -1,6 +1,7 @@
 """Confiança 0..1 do deal, separada do score (design §8).
 
-`total = floor₂(Σ wᵢ·cᵢ × fator_da_fonte)`. Componentes (histórico ANTERIOR ao snapshot):
+`total = floor₂(Σ wᵢ·cᵢ × fator_da_fonte)`, pesos em config/scoring.yaml. Componentes
+(histórico ANTERIOR ao snapshot):
 
 - `history_days`: `min(dias de histórico / target_history_days, 1)`;
 - `snapshots`: `min(nº de snapshots / target_snapshots, 1)`;
@@ -11,7 +12,8 @@
 
 Fator da fonte: `api > manual > mock`; em `local`/`test` o mock usa o fator de `api`
 (o pipeline mock precisa conseguir exercitar todos os caminhos localmente). Sem histórico
-o máximo é 0.45 — abaixo de qualquer limiar razoável de auto.
+o máximo é 0.40 e sem dias de histórico (só snapshots de poucas horas) é 0.60 — ambos
+abaixo do limiar de auto (0.70). Na avaliação inline o frescor é sempre 1.
 """
 
 from dataclasses import dataclass

@@ -175,6 +175,7 @@ def test_reason_codes_are_stable():
         "score_below_auto",
         "suspicious_discount",
         "above_peer_median",
+        "insufficient_history_days",
     }
 
 

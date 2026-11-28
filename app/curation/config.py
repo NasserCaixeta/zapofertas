@@ -98,6 +98,7 @@ class Thresholds(_Model):
     auto_min_confidence: Decimal = Field(default=Decimal("0.70"), ge=0, le=1)
     review_min_score: int = Field(default=60, ge=0, le=100)
     auto_min_history_snapshots: int = Field(default=3, ge=1)
+    auto_min_history_days: int = Field(default=7, ge=0)
 
     @model_validator(mode="after")
     def _ordered(self) -> Self:

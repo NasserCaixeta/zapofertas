@@ -23,6 +23,7 @@ class Reason(StrEnum):
     LOW_CONFIDENCE = "low_confidence"
     INSUFFICIENT_HISTORY = "insufficient_history"
     SCORE_BELOW_AUTO = "score_below_auto"
+    INSUFFICIENT_HISTORY_DAYS = "insufficient_history_days"
     # Bloqueios de aprovação: nunca rejeitam sozinhos; um deal que seria aprovado vai para
     # `review` (preço possivelmente errado ou pior que o de outras lojas).
     SUSPICIOUS_DISCOUNT = "suspicious_discount"
