@@ -42,13 +42,20 @@ fila nova, sem estado intermediário entre tasks. O snapshot que ficou sem deal 
 (`price_snapshot` sem `deal`); não há backfill automático.
 
 **Hard gates** (todos acumulados): `unavailable`; `stale_price` (> 60 min); `mock_in_production`;
-`out_of_scope_category` (sem categoria ou categoria inativa); `accessory` (termo inteiro, sem acento:
-"capa" não casa "capacidade"); `below_sane_price` (preço do item com cupom, **sem** frete/impostos,
+`out_of_scope_category` (sem categoria ou categoria inativa); `accessory` (termo inteiro, sem acento,
+com plural pt-BR -s/-es/-ões: "Capas" e "Películas" casam, "capacidade" não); `below_sane_price` (preço do item com cupom, **sem** frete/impostos,
 abaixo de `min_sane_price`); `low_seller_reputation` (reputação conhecida < 60/100, exceto loja
 oficial); `coupon_expired` (nenhum cupom público vigente reproduz `price_with_coupon`);
 `shipping_unknown_international`.
 **Frete desconhecido** (achado 4 da fase 3): internacional → gate (o imposto foi estimado sem o
 frete); doméstico → não rejeita; reduz a completude da confiança (−0.10) e o componente de frete (0.3).
+
+**Bloqueios de aprovação** (nunca rejeitam sozinhos; um deal que seria `approved` vai para
+`review`): `suspicious_discount` (desconto > `max_auto_discount_pct` = 60% sobre a menor mediana
+própria, override por categoria, ou preço < 40% da mediana dos pares — perfil de preço errado);
+`above_peer_median` (há outros listings do produto e este está acima da mediana deles);
+`unknown_seller` (sem vendedor); `missing_sane_price` (categoria sem `min_sane_price` próprio).
+`min_sane_price` precisa ser > 0 e `accessory_blocklist` uma lista de strings (seed e avaliação).
 
 **Score** = `floor(Σ peso × componente)`, componentes `Decimal` com 4 casas, `p` = preço final:
 
@@ -62,14 +69,18 @@ frete); doméstico → não rejeita; reduz a completude da confiança (−0.10) 
 | `category_relevance` | 10 | config por categoria (default 0.7) |
 | `shipping` | 5 | grátis 1; `1 − (frete/p)/0.10`; desconhecido 0.3 |
 
-**Confiança** = `floor₂((0.30·dias/14 + 0.25·snapshots/10 + 0.10·frescor + 0.20·completude +
+**Confiança** = `floor₂((0.40·dias/14 + 0.20·snapshots/10 + 0.05·frescor + 0.20·completude +
 0.15·match de produto) × fator da fonte)`. Fonte: api 1.0, manual 0.85, mock 0.5 (em `local`/`test`
-o mock vale como api). Sem histórico o máximo é 0.45.
+o mock vale como api). Sem histórico o máximo é 0.40; sem **dias** de histórico (muitos snapshots
+em poucas horas) é 0.60. Na avaliação inline o frescor é sempre 1 (avalia-se no instante da
+observação), por isso pesa só 0.05; ele importa em reavaliações posteriores.
 
-**Decisão:** gate → `rejected`; `score ≥ 80 ∧ confiança ≥ 0.70 ∧ ≥ 3 snapshots anteriores` →
-`approved`; `score ≥ 60 ∨ confiança < 0.70` → `review`; senão `rejected` (`low_score`).
-`rejection_reasons` guarda "por que não foi aprovado" também em `review` (`low_confidence`,
-`insufficient_history`, `score_below_auto`). No MVP `review` não publica.
+**Decisão:** gate → `rejected`; `score ≥ 80 ∧ confiança ≥ 0.70 ∧ ≥ 3 snapshots anteriores ∧
+≥ 7 dias de histórico ∧ nenhum bloqueio` → `approved`; senão, `score ≥ 60 ∨ confiança < 0.70` →
+`review`; senão `rejected` (`low_score`). `rejection_reasons` guarda "por que não foi aprovado"
+também em `review` (bloqueios, `low_confidence`, `insufficient_history`,
+`insufficient_history_days`, `score_below_auto`) e ganha `superseded` quando o deal expira por
+superação. No MVP `review` não publica.
 
 **Determinismo e idempotência:** medianas, mínimo e pares são relativos a `snapshot.observed_at`
 (o snapshot avaliado nunca entra no próprio histórico); só frescor e `stale_price` dependem do

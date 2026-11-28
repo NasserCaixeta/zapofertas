@@ -187,6 +187,9 @@ SELECT d.id, d.status, d.score, d.confidence, d.rejection_reasons, s.components-
 SELECT s.id FROM price_snapshot s LEFT JOIN deal d ON d.snapshot_id = s.id WHERE d.id IS NULL;
 ```
 
-No pipeline mock nada é aprovado: sem histórico a confiança fica ≤ 0.45 e o deal vai para `review`.
-Para ver `approved` é preciso histórico (≥ 3 snapshots anteriores, dias de cobertura) e queda real
-de preço; os testes `tests/db/test_curation_service.py` montam esse cenário.
+No pipeline mock nada é aprovado: sem histórico a confiança fica ≤ 0.40 e o deal vai para `review`.
+Na segunda rodada os `review` da primeira passam a `expired` (`superseded`): só o deal do último
+snapshot de cada listing fica "vivo". Para ver `approved` é preciso histórico (≥ 3 snapshots
+anteriores cobrindo ≥ 7 dias), queda real de preço sem cara de preço errado (≤ 60% abaixo da
+mediana, não acima da mediana de outras lojas), vendedor identificado e categoria com
+`min_sane_price`; os testes `tests/db/test_curation_service.py` montam esse cenário.

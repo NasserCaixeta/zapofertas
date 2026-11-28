@@ -226,3 +226,99 @@ rejected   unavailable                          24
 ```
 
 Nenhum `approved` no pipeline mock, como esperado: as fixtures não mudam de preço e não há histórico (confiança ≤ 0.47). Todo o AliExpress cai em `shipping_unknown_international`: o mock marca os itens como internacionais e nenhum informa frete.
+
+### Correções pós-revisão
+
+Achados da revisão independente da fase 4 (2026-11-28), corrigidos com TDD: cada cenário virou
+primeiro um teste de banco que reproduzia o erro (o deal saía `approved`) e depois passou. A
+numeração é a da revisão. `config/scoring.yaml` foi de `2026-11-28.1` para `2026-11-28.3`.
+
+1. **C1 — preço errado com histórico bom era aprovado** (RTX 4090: 12 snapshots a R$ 12.000, depois
+   R$ 1.200 → approved, score 90). Novo bloqueio `suspicious_discount`: desconto >
+   `approval_blockers.max_auto_discount_pct` (0.60, override por categoria em `scoring`) sobre a menor
+   mediana própria, **ou** preço < `min_peer_ratio` (0.40) × mediana dos pares. Bloqueios impedem
+   `approved` (vai para `review`), mas nunca rejeitam sozinhos: se o score for < 60 e a confiança
+   alta, a regra de `low_score` continua valendo. Commit `1ccb957`.
+2. **I1 — mais caro que outras lojas era aprovado** (queda de R$ 2.000 para R$ 1.000 com 3 pares a
+   R$ 900). Novo bloqueio `above_peer_median` (preço final > mediana dos pares). Commit `1ccb957`.
+3. **C2 — horas de histórico bastavam** (10 snapshots a cada 30 min + 1 par → approved, score 98,
+   conf 0.70). `thresholds.auto_min_history_days` (7) virou condição de `approved` com o motivo novo
+   `insufficient_history_days` (separado de `insufficient_history`, que conta snapshots). Pesos da
+   confiança rebalanceados para dias 0.40 / snapshots 0.20 / frescor 0.05 / completude 0.20 / produto
+   0.15: sem dias de histórico o teto é 0.60. O frescor é sempre 1 na avaliação inline, por isso o
+   peso baixo; está documentado em `scoring.yaml`, no módulo e na ARCHITECTURE. Commit `20b1ef0`.
+4. **M1 — vendedor desconhecido era aprovado.** Bloqueio `unknown_seller`. Commit `91da12a`.
+5. **I3 — piso de sanidade e lista de acessórios sem validação.** `min_sane_price` precisa ser > 0
+   (seed e `for_category`; `default_min_sane_price` também > 0); `accessory_blocklist` precisa ser
+   lista de strings (string pura é erro). Categoria sem piso próprio → bloqueio
+   `missing_sane_price` (o default global continua como piso do gate). Commit `91da12a`.
+6. **I2 — plural de acessório passava** ("Kit 3 Películas", "Capas", "Suportes", "Cabos"). Cada
+   palavra do termo aceita -s/-es e, se termina em -ão, -ões/-ães/-ãos, sempre com fronteira de
+   palavra; "capacidade", "capacete" e "cabeamento" continuam não casando. Commit `672b66d`.
+7. **I4 — contrato com a fase 5 (superação).** As avaliações do mesmo listing são serializadas por
+   `FOR UPDATE` no `listing`. Deals `candidate`/`review`/`approved` de snapshots anteriores viram
+   `expired` com o motivo `superseded`; um snapshot antigo avaliado depois de um mais novo nasce
+   `expired`/`superseded`; `rejected`/`published`/`expired` não são tocados. O teste de concorrência
+   (4 threads, conexões próprias, commits reais) falha 6 de 6 vezes sem o lock (mutação checada).
+   A ARCHITECTURE documenta que a fase 5 publica só `approved` não superado, trava o deal ao
+   enfileirar e revalida preço/disponibilidade/link antes de enviar. Efeito no pipeline mock: os 30
+   `review` da 1ª rodada passam a `expired`. Commit `6717883`.
+8. **M2 — mutantes sobreviventes.** Testes para: cupom não público não valida o preço; cupom de outra
+   `data_origin` não valida (filtro novo na curadoria e em `find_public_coupon`, que a normalização
+   agora chama com a origem do item); pares exigem a mesma origem. Removi cada filtro um por vez e
+   em todos os casos algum teste falhou. Commit `d2842ec`.
+9. **M4 — categoria.** Na normalização, a categoria pedida na descoberta (`fallback_category_slug`)
+   vence o `category_hint` do conector quando ambos existem; o hint vale quando não há categoria
+   pedida ou ela não existe. Commit `240fe3e`. Efeito colateral não tratado: um listing descoberto em
+   duas categorias tem a categoria sobrescrita pela última descoberta (o upsert faz `COALESCE` com o
+   valor novo).
+10. **M3 e M5 — débito registrado, não corrigido.** O pedido de correção não trouxe a descrição
+    destes dois achados; ficam pendentes conforme o relatório da revisão.
+
+Outros débitos que ficam: não há backfill automático de snapshots sem deal; `seller.reputation_score`
+continua sem fonte; o `coupon_expired` segue aproximado (o snapshot não guarda o cupom aplicado).
+
+#### Saída contra o Postgres do compose após as correções (schema recriado + seed)
+
+1ª e 2ª execuções do `--once`:
+
+```
+TOTAL runs=76 (vazios=64 pulados=0 parciais=0 falhos=0) vistos=64 novos=64 erros=0 | banco: listings=64 snapshots=64 produtos=16
+CURADORIA aprovados=0 revisão=30 rejeitados=34 falhas=0 (versão 2026-11-28.3; detalhes: python -m app.curation.report)
+TOTAL runs=76 (vazios=64 pulados=0 parciais=0 falhos=0) vistos=64 novos=0 erros=0 | banco: listings=64 snapshots=128 produtos=16
+CURADORIA aprovados=0 revisão=30 rejeitados=34 falhas=0 (versão 2026-11-28.3; detalhes: python -m app.curation.report)
+```
+
+`python -m app.curation.report --top 20`:
+
+```
+Curadoria desde 2026-11-22 (dia UTC) · deals=128 · versões: 2026-11-28.3
+
+STATUS       deals      %   score médio
+review          30   23.4   54.0
+rejected        68   53.1   42.2
+expired         30   23.4   34.0
+
+POR MARKETPLACE
+aliexpress    rejected=32
+amazon        review=10 rejected=12 expired=10
+mercadolivre  review=10 rejected=12 expired=10
+shopee        review=10 rejected=12 expired=10
+
+MOTIVOS (status · motivo · deals)
+rejected   shipping_unknown_international       32
+expired    insufficient_history                 30
+expired    insufficient_history_days            30
+expired    low_confidence                       30
+expired    score_below_auto                     30
+expired    superseded                           30
+review     insufficient_history                 30
+review     insufficient_history_days            30
+review     low_confidence                       30
+review     score_below_auto                     30
+rejected   accessory                            24
+rejected   below_sane_price                     24
+rejected   unavailable                          24
+expired    unknown_seller                        9
+review     unknown_seller                        9
+```
