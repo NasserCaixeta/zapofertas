@@ -233,6 +233,13 @@ Registrados durante a execução (2026-11-28). Cada item: o que mudou / decidi �
 - **Task 8:** verificado com worker real (`celery worker --pool solo` contra o compose): `discovery.category`, `discovery.watchlist` e `maintenance.retention` executaram com sucesso.
 - **Task 9:** o CLI aceita também `--log-level` (default `WARNING`, para a saída tabular não se misturar aos logs JSON) e devolve exit 2 para categoria/marketplace inexistente (erro de uso do argparse).
 
+### Revisão final (auto-revisão, sem subagente — instrução do pedido)
+
+- **Corrigido:** upsert de listing sobrescrevia `seller_id` com `NULL` quando uma observação posterior vinha sem vendedor — agora `COALESCE` com o atual. Teste `test_update_without_seller_keeps_existing_seller` RED→GREEN, suíte 332/332.
+- **Minor (adiado):** se o `commit` do lote falhar depois dos itens processados, `items_seen/items_new` do run ficam contando itens desfeitos (status fica `failed`, correto).
+- **Minor (adiado):** `due_watchlist` agrega `max(observed_at)` sobre toda a `price_snapshot`; trocar por `LATERAL ... LIMIT 1` usando o índice `(listing_id, observed_at DESC)` quando o volume crescer.
+- **Minor (adiado):** `collection_run` cresce ~3.650 linhas/dia (runs vazios) e não tem retenção.
+
 ### Saída do CLI contra o Postgres do compose (após `alembic upgrade head` + seed)
 
 Primeira execução: 12 linhas `succeeded` (3 categorias com fixture × 4 marketplaces, 5–6 itens cada) e

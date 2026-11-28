@@ -265,3 +265,11 @@ def test_raw_payload_stored_without_float(db_session, shopee, gpu):
 def test_seller_absent_gives_null_seller(db_session, shopee, gpu):
     r = _norm(db_session, mk_raw(seller_external_id=None, seller_name=None), shopee)
     assert db_session.get(Listing, r.listing_id).seller_id is None
+
+
+def test_update_without_seller_keeps_existing_seller(db_session, shopee, gpu):
+    first = _norm(db_session, mk_raw(), shopee)
+    _norm(db_session, mk_raw(seller_external_id=None, seller_name=None), shopee)
+    listing = db_session.get(Listing, first.listing_id)
+    db_session.refresh(listing)
+    assert listing.seller_id is not None

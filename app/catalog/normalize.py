@@ -94,7 +94,7 @@ def normalize_listing(
                 "canonical_url": excluded.canonical_url,
                 "title": excluded.title,
                 "image_url": excluded.image_url,
-                "seller_id": excluded.seller_id,
+                "seller_id": func.coalesce(excluded.seller_id, Listing.seller_id),
                 "product_id": func.coalesce(excluded.product_id, Listing.product_id),
                 "category_id": func.coalesce(excluded.category_id, Listing.category_id),
                 "last_seen_at": excluded.last_seen_at,
