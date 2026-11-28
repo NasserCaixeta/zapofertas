@@ -110,6 +110,7 @@ def normalize_listing(
             listing_id=listing_id,
             code=raw.coupon_code,
             now=now,
+            data_origin=raw.data_origin,
         )
         if coupon is not None:
             price_with_coupon = apply_coupon(price, coupon)

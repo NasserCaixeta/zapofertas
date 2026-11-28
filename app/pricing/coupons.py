@@ -14,9 +14,18 @@ log = structlog.get_logger(__name__)
 
 
 def find_public_coupon(
-    session: Session, *, marketplace_id: int, listing_id: int, code: str, now: datetime
+    session: Session,
+    *,
+    marketplace_id: int,
+    listing_id: int,
+    code: str,
+    now: datetime,
+    data_origin: str | None = None,
 ) -> Coupon | None:
-    """Cupom público, vigente em `now`, do marketplace e do listing (ou geral)."""
+    """Cupom público, vigente em `now`, do marketplace e do listing (ou geral).
+
+    Com `data_origin`, só cupons da mesma origem (cupom mock nunca altera preço real).
+    """
     stmt = (
         select(Coupon)
         .where(
@@ -26,6 +35,7 @@ def find_public_coupon(
             or_(Coupon.listing_id.is_(None), Coupon.listing_id == listing_id),
             or_(Coupon.valid_from.is_(None), Coupon.valid_from <= now),
             or_(Coupon.valid_until.is_(None), Coupon.valid_until > now),
+            *([Coupon.data_origin == data_origin] if data_origin is not None else []),
         )
         .order_by(Coupon.listing_id.is_(None), Coupon.id.desc())  # específico do listing antes
         .limit(1)

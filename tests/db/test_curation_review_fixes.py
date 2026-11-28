@@ -155,3 +155,58 @@ def test_i3_category_without_sane_price_is_not_approved(db_session, shopee):
 
     assert decision.status == "review"
     assert "missing_sane_price" in decision.reasons
+
+
+# --- M2: mutantes sobreviventes -------------------------------------------------
+
+
+def _coupon(db_session, marketplace, listing, *, is_public=True, data_origin="real"):
+    from app.curation.models import Coupon
+
+    db_session.add(
+        Coupon(
+            marketplace_id=marketplace.id,
+            listing_id=listing.id,
+            code="OFF100",
+            discount_value=Decimal("100.00"),
+            is_public=is_public,
+            data_origin=data_origin,
+        )
+    )
+    db_session.flush()
+
+
+def test_m2_public_coupon_of_same_origin_validates(db_session, shopee, gpu):
+    listing = mk_listing(db_session, shopee, gpu)
+    _coupon(db_session, shopee, listing)
+    snap = mk_snapshot(db_session, listing, "1000.00", coupon_price="900.00")
+
+    assert "coupon_expired" not in evaluate(db_session, snap).reasons
+
+
+def test_m2_non_public_coupon_does_not_validate_price(db_session, shopee, gpu):
+    listing = mk_listing(db_session, shopee, gpu)
+    _coupon(db_session, shopee, listing, is_public=False)
+    snap = mk_snapshot(db_session, listing, "1000.00", coupon_price="900.00")
+
+    assert "coupon_expired" in evaluate(db_session, snap).reasons
+
+
+def test_m2_coupon_of_other_origin_does_not_validate_price(db_session, shopee, gpu):
+    listing = mk_listing(db_session, shopee, gpu)
+    _coupon(db_session, shopee, listing, data_origin="mock")
+    snap = mk_snapshot(db_session, listing, "1000.00", coupon_price="900.00")
+
+    assert "coupon_expired" in evaluate(db_session, snap).reasons
+
+
+def test_m2_peers_must_share_data_origin(db_session, shopee, gpu):
+    from app.curation.service import load_facts
+
+    listing = mk_listing(db_session, shopee, gpu)
+    with_peers(db_session, shopee, gpu, listing, ["900.00"], data_origin="mock")
+    snap = mk_snapshot(db_session, listing, "1000.00")
+
+    facts, _ = load_facts(db_session, snap.id, config=CFG, now=NOW)
+
+    assert facts.product_id is not None and facts.peer_prices == ()

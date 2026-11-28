@@ -107,13 +107,17 @@ def _peer_prices(
 def _coupon_still_valid(
     session: Session, snap: PriceSnapshot, listing: Listing, now: datetime
 ) -> bool | None:
-    """Algum cupom público vigente em `now` reproduz `price_with_coupon`? None = sem cupom."""
+    """Algum cupom público, da mesma origem, vigente em `now` reproduz `price_with_coupon`?
+
+    None = sem cupom aplicado no snapshot.
+    """
     if snap.price_with_coupon is None:
         return None
     coupons = session.scalars(
         select(Coupon).where(
             Coupon.marketplace_id == listing.marketplace_id,
             Coupon.is_public.is_(True),
+            Coupon.data_origin == listing.data_origin,
             or_(Coupon.listing_id.is_(None), Coupon.listing_id == listing.id),
             or_(Coupon.valid_from.is_(None), Coupon.valid_from <= now),
             or_(Coupon.valid_until.is_(None), Coupon.valid_until > now),

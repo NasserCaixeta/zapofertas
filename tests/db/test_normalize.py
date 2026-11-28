@@ -221,6 +221,7 @@ def test_percent_coupon_respects_min_order(db_session, shopee, gpu):
         {"valid_until": utcnow() - timedelta(minutes=1)},
         {"valid_from": utcnow() + timedelta(days=1)},
         {"code": "OUTRO"},
+        {"data_origin": "real"},  # cupom real não vale para item mock
     ],
 )
 def test_expired_private_or_other_coupon_ignored(db_session, shopee, gpu, overrides):
