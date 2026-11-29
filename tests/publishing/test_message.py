@@ -148,3 +148,8 @@ def test_footer_always_present_even_if_template_omits():
 def test_unknown_conditions_ignored():
     data = replace(DATA, conditions=("app_only", "foo", "new_users"))
     assert "Condições: só no app, só para novos usuários" in render_message(data, WA).text
+
+
+def test_whatsapp_preserves_coupon_punctuation():
+    msg = render_message(replace(DATA, coupon_code="TECH_10"), WA)
+    assert "Cupom: `TECH_10`" in msg.text

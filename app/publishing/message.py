@@ -25,7 +25,7 @@ from sqlalchemy.orm import Session
 
 from app.catalog.models import Listing, Marketplace, Seller
 from app.curation.models import Deal, DealScore
-from app.pricing.coupons import find_public_coupon
+from app.pricing.coupons import apply_coupon, find_public_coupon
 from app.pricing.models import PriceSnapshot
 from app.publishing.config import TemplateConfig, template_fields
 
@@ -117,7 +117,6 @@ def _fields(data: MessageData, fmt: str) -> dict[str, str]:
         "title": _clean(data.title, limit=MAX_TITLE),
         "seller": _clean(data.seller_name),
         "store": _clean(data.marketplace_name),
-        "coupon_code": _clean(data.coupon_code),
         "conditions": ", ".join(
             CONDITION_LABELS[c] for c in dict.fromkeys(data.conditions) if c in CONDITION_LABELS
         ),
@@ -135,6 +134,11 @@ def _fields(data: MessageData, fmt: str) -> dict[str, str]:
         "list_price": format_brl(data.list_price) if data.list_price else "",
     }
     values = {k: _escape(v, fmt) for k, v in {**untrusted, **ours}.items()}
+    coupon = _clean(data.coupon_code)
+    if fmt == "whatsapp" and coupon and _WA_MARKUP.search(coupon) and "`" not in coupon:
+        values["coupon_code"] = f"`{coupon}`"
+    else:
+        values["coupon_code"] = _escape(coupon, fmt)
     link = data.affiliate_url
     values["affiliate_link"] = html.escape(link, quote=True) if fmt == "telegram_html" else link
     return values
@@ -167,6 +171,25 @@ def _reference(inputs: dict[str, Any]) -> tuple[Decimal | None, int | None]:
         if value > 0 and (best is None or value < best[0]):
             best = (value, days)
     return best if best else (None, None)
+
+
+def applied_coupon_is_valid(
+    session: Session, *, snapshot: PriceSnapshot, listing: Listing, now: datetime
+) -> bool:
+    """Confirma o cupom exato que sustenta o preço publicado."""
+    if snapshot.price_with_coupon is None:
+        return True
+    if not snapshot.coupon_code:
+        return False
+    coupon = find_public_coupon(
+        session,
+        marketplace_id=listing.marketplace_id,
+        listing_id=listing.id,
+        code=snapshot.coupon_code,
+        now=now,
+        data_origin=snapshot.data_origin,
+    )
+    return coupon is not None and apply_coupon(snapshot.price, coupon) == snapshot.price_with_coupon
 
 
 def load_message_data(
