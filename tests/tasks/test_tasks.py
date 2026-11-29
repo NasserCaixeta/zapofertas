@@ -162,6 +162,9 @@ def test_worker_registers_tasks_and_schedule(base_env):
         "discovery.category",
         "discovery.watchlist",
         "maintenance.retention",
+        "publishing.enqueue",
+        "publishing.dispatch",
+        "publishing.reap",
     } <= set(celery_app.tasks)
     assert "discovery-dispatch" in celery_app.conf.beat_schedule
     get_settings.cache_clear()

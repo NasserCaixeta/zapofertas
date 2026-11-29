@@ -21,7 +21,7 @@ load_publishing_config(_settings.publishing_config_path)
 celery_app = Celery(
     "zapofertas",
     broker=str(_settings.redis_url),
-    include=["app.tasks.discovery", "app.tasks.maintenance"],
+    include=["app.tasks.discovery", "app.tasks.maintenance", "app.tasks.publishing"],
 )
 celery_app.conf.update(
     task_acks_late=True,

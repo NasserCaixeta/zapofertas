@@ -11,7 +11,7 @@ from app.core.config import Settings
 def build_beat_schedule(settings: Settings) -> dict[str, dict[str, Any]]:
     discovery = timedelta(minutes=settings.discovery_interval_minutes)
     watchlist = timedelta(minutes=settings.watchlist_interval_minutes)
-    return {
+    schedule = {
         "discovery-dispatch": {
             "task": "discovery.dispatch",
             "schedule": discovery,
@@ -27,6 +27,18 @@ def build_beat_schedule(settings: Settings) -> dict[str, dict[str, Any]]:
             "schedule": crontab(hour=settings.retention_hour_utc, minute=0),
         },
     }
+
+    for action, interval in {
+        "enqueue": settings.publishing_enqueue_interval_s,
+        "dispatch": settings.publishing_dispatch_interval_s,
+        "reap": settings.publishing_reap_interval_s,
+    }.items():
+        schedule[f"publishing-{action}"] = {
+            "task": f"publishing.{action}",
+            "schedule": timedelta(seconds=interval),
+            "options": {"expires": interval},
+        }
+    return schedule
 
 
 # Folgas abaixo do TTL do lock: a task é interrompida (soft → SoftTimeLimitExceeded,
@@ -45,9 +57,11 @@ def _limits(lock_ttl_s: int) -> dict[str, int]:
 
 def build_task_annotations(settings: Settings) -> dict[str, dict[str, int]]:
     from app.tasks.maintenance import RETENTION_LOCK_TTL_S
+    from app.tasks.publishing import LOCK_TTLS
 
     return {
         "discovery.category": _limits(settings.discovery_lock_ttl_s),
         "discovery.watchlist": _limits(settings.watchlist_lock_ttl_s),
         "maintenance.retention": _limits(RETENTION_LOCK_TTL_S),
+        **{f"publishing.{action}": _limits(ttl) for action, ttl in LOCK_TTLS.items()},
     }
