@@ -8,6 +8,8 @@
 from collections.abc import Callable, Mapping
 from typing import TYPE_CHECKING, NoReturn
 
+from redis import Redis
+
 from app.connectors.base import (
     AffiliateLinkResult,
     Capability,
@@ -16,8 +18,13 @@ from app.connectors.base import (
     SubIds,
     UnsupportedCapability,
 )
+from app.connectors.http import ResilientClient
 from app.connectors.mock import AliExpressMock, AmazonMock, MercadoLivreMock, ShopeeMock
+from app.connectors.real.aliexpress import ALIEXPRESS_BASE_URL, AliExpressConnector
+from app.connectors.real.shopee import SHOPEE_BASE_URL, ShopeeConnector
 from app.core.config import MARKETPLACE_CODES, MarketplaceCode, Settings
+from app.core.redis import CHECK_TIMEOUT_S
+from app.discovery.errors import connector_error_hook
 
 if TYPE_CHECKING:
     from app.catalog.seed import CategorySpec
@@ -33,7 +40,7 @@ MOCK_FACTORIES: dict[MarketplaceCode, ConnectorFactory] = {
 
 
 class NotImplementedConnector:
-    """Placeholder do conector real (trocado na fase 7). Não declara capacidades."""
+    """Conector sem capacidades, usado como stub em testes de orquestração."""
 
     data_origin = "real"
     capabilities: frozenset[Capability] = frozenset()
@@ -56,8 +63,38 @@ class NotImplementedConnector:
         self._unsupported("make_affiliate_link")
 
 
-def _real_factory(code: MarketplaceCode) -> ConnectorFactory:
-    return lambda: NotImplementedConnector(code)
+def _real_connector(settings: Settings, code: MarketplaceCode) -> MarketplaceConnector:
+    if code not in ("shopee", "aliexpress"):
+        raise ValueError(f"{code}: conector real fora do MVP")
+    redis = Redis.from_url(
+        str(settings.redis_url),
+        socket_timeout=CHECK_TIMEOUT_S,
+        socket_connect_timeout=CHECK_TIMEOUT_S,
+    )
+    if code == "shopee":
+        if not settings.shopee_app_id or not settings.shopee_app_secret:
+            raise ValueError("Shopee exige App ID e App Secret")
+        client = ResilientClient(
+            code, redis=redis, base_url=SHOPEE_BASE_URL, on_error=connector_error_hook
+        )
+        return ShopeeConnector(
+            client, settings.shopee_app_id, settings.shopee_app_secret.get_secret_value()
+        )
+    if not (
+        settings.aliexpress_app_key
+        and settings.aliexpress_app_secret
+        and settings.aliexpress_tracking_id
+    ):
+        raise ValueError("AliExpress exige App Key, App Secret e Tracking ID")
+    client = ResilientClient(
+        code, redis=redis, base_url=ALIEXPRESS_BASE_URL, on_error=connector_error_hook
+    )
+    return AliExpressConnector(
+        client,
+        settings.aliexpress_app_key,
+        settings.aliexpress_app_secret.get_secret_value(),
+        settings.aliexpress_tracking_id,
+    )
 
 
 def build_registry(
@@ -74,7 +111,7 @@ def build_registry(
 
     for code in MARKETPLACE_CODES:
         if getattr(settings, f"{code}_enabled", False):
-            registry[code] = _checked(code, _real_factory(code)(), expected_origin="real")
+            registry[code] = _checked(code, _real_connector(settings, code), expected_origin="real")
 
     if is_production and any(c.data_origin == "mock" for c in registry.values()):
         raise RuntimeError("conector mock registrado em production")  # defesa em profundidade

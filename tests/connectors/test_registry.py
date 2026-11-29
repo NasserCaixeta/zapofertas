@@ -11,6 +11,8 @@ from app.connectors.base import (
     UnsupportedCapability,
     require,
 )
+from app.connectors.real.aliexpress import AliExpressConnector
+from app.connectors.real.shopee import ShopeeConnector
 from app.connectors.registry import NotImplementedConnector, build_registry
 
 
@@ -32,6 +34,7 @@ def test_registry_without_mock_flag_is_empty(base_env, settings_local, fake_fact
 
 def test_enabled_real_marketplace_replaces_mock(settings_local_shopee_enabled, fake_factories):
     reg = build_registry(settings_local_shopee_enabled, mock_factories=fake_factories)
+    assert isinstance(reg["shopee"], ShopeeConnector)
     assert reg["shopee"].data_origin == "real"
     assert reg["aliexpress"].data_origin == "mock"
 
@@ -154,3 +157,19 @@ def test_default_registry_local_has_four_mocks(settings_local):
 
 def test_default_registry_production_has_no_mocks(settings_prod_mock_flag_on):
     assert build_registry(settings_prod_mock_flag_on) == {}
+
+
+def test_aliexpress_enabled_replaces_only_its_mock(settings_local):
+    from pydantic import SecretStr
+
+    settings = settings_local.model_copy(
+        update={
+            "aliexpress_enabled": True,
+            "aliexpress_app_key": "test",
+            "aliexpress_app_secret": SecretStr("test"),
+            "aliexpress_tracking_id": "test",
+        }
+    )
+    registry = build_registry(settings)
+    assert isinstance(registry["aliexpress"], AliExpressConnector)
+    assert registry["shopee"].data_origin == "mock"
