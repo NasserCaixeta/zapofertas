@@ -12,6 +12,7 @@ A checagem HEAD do link (design §9) depende de rede e fica para a fase 6, junto
 proteção SSRF dos downloads.
 """
 
+import unicodedata
 from dataclasses import dataclass, field
 from datetime import datetime
 from urllib.parse import urlsplit
@@ -63,6 +64,8 @@ def validate_affiliate_url(
     url: str, *, marketplace: str, data_origin: str, channel_type: str, cfg: AffiliateConfig
 ) -> str | None:
     """None se válida; senão o código do problema."""
+    if any(c.isspace() or unicodedata.category(c) in {"Cc", "Cf"} for c in (url or "")):
+        return "invalid_characters"
     try:
         parts = urlsplit(url or "")
         port = parts.port

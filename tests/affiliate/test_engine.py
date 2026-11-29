@@ -112,3 +112,16 @@ def test_mock_connector_ok_with_sub_ids():
 def test_mock_link_refused_for_real_channel():
     out = _gen(ShopeeMock(), channel_type="whatsapp_group")
     assert not out.ok and out.reason == "affiliate_link_invalid"
+
+
+def test_affiliate_url_rejects_line_breaks():
+    assert (
+        validate_affiliate_url(
+            "https://shopee.com.br/x\nindesejado",
+            marketplace="shopee",
+            data_origin="real",
+            channel_type="dry_run",
+            cfg=load_publishing_config().affiliate,
+        )
+        == "invalid_characters"
+    )

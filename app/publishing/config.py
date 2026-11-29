@@ -120,9 +120,9 @@ class TemplateConfig(_Model):
     @field_validator("lines")
     @classmethod
     def _fields(cls, lines: list[str]) -> list[str]:
-        used = [f for line in lines for f in template_fields(line)]
-        if "affiliate_link" not in used:
-            raise ValueError("template precisa de {affiliate_link} em alguma linha")
+        fields_by_line = [set(template_fields(line)) for line in lines]
+        if {"affiliate_link"} not in fields_by_line:
+            raise ValueError("template precisa de uma linha com {affiliate_link} como único campo")
         return lines
 
 

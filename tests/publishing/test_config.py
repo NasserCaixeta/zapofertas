@@ -98,3 +98,10 @@ def test_settings_defaults(base_env):
     assert s.publishing_enqueue_interval_s == 300
     assert s.publishing_dispatch_interval_s == 30
     assert s.publishing_reap_interval_s == 300
+
+
+def test_link_cannot_depend_on_optional_field(tmp_path):
+    data = _base()
+    data["templates"]["default"]["lines"] = ["{affiliate_link} {coupon_code}"]
+    with pytest.raises(PublishingConfigError, match="affiliate_link"):
+        load_publishing_config(_write(tmp_path, data))

@@ -20,6 +20,7 @@ class PublishReason(StrEnum):
     REPUBLISH_TOO_SOON = "republish_too_soon"
     PRODUCT_RECENTLY_PUBLISHED = "product_recently_published"
     # Link de afiliado.
+    CONNECTOR_ORIGIN_MISMATCH = "connector_origin_mismatch"
     AFFILIATE_UNSUPPORTED = "affiliate_unsupported"
     AFFILIATE_LINK_FAILED = "affiliate_link_failed"
     AFFILIATE_LINK_INVALID = "affiliate_link_invalid"

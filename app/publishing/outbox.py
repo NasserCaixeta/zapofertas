@@ -56,6 +56,9 @@ from app.publishing.rules import (
 
 log = structlog.get_logger(__name__)
 
+# PostgreSQL serializa os limites entre CLI, Celery e prévias.
+_ENQUEUE_LOCK = (704527, 1)
+
 
 @dataclass(frozen=True)
 class ChannelInfo:
@@ -161,7 +164,10 @@ def _product_recent(
                     Publication.product_id == product_id,
                     Publication.listing_id != listing_id,
                     Publication.status != "failed",
-                    Publication.created_at >= since,
+                    func.coalesce(
+                        Publication.sent_at, Publication.last_attempt_at, Publication.created_at
+                    )
+                    >= since,
                 )
             )
         )
@@ -274,6 +280,10 @@ def _enqueue_deal(
         log.info("deal_not_publishable", deal_id=deal.id, reason=R.AFFILIATE_UNSUPPORTED.value)
         return
 
+    if connector.data_origin != deal.data_origin:
+        report.skipped[R.CONNECTOR_ORIGIN_MISMATCH] += 1
+        return
+
     rules = cfg.rules
     bucket = price_bucket(final_price)
     day_start = local_day_start(now, ZoneInfo(cfg.timezone))
@@ -374,27 +384,45 @@ def enqueue(
         )
     if not channels:
         return report
-    for deal_id in deal_ids:
-        partial = EnqueueReport()  # só entra no relatório se a transação do deal fechar
-        with session_factory() as session:
+    with session_factory() as preview_session:
+        if plan:
+            preview_session.execute(select(func.pg_advisory_xact_lock(*_ENQUEUE_LOCK)))
+        for deal_id in deal_ids:
+            partial = EnqueueReport()
             try:
-                _enqueue_deal(
-                    session, deal_id, channels, registry=registry, cfg=cfg, now=now, report=partial
-                )
                 if plan:
-                    session.rollback()
+                    with preview_session.begin_nested():
+                        _enqueue_deal(
+                            preview_session,
+                            deal_id,
+                            channels,
+                            registry=registry,
+                            cfg=cfg,
+                            now=now,
+                            report=partial,
+                        )
                 else:
-                    session.commit()
+                    with session_factory() as session, session.begin():
+                        session.execute(select(func.pg_advisory_xact_lock(*_ENQUEUE_LOCK)))
+                        _enqueue_deal(
+                            session,
+                            deal_id,
+                            channels,
+                            registry=registry,
+                            cfg=cfg,
+                            now=now,
+                            report=partial,
+                        )
             except Exception:
-                session.rollback()
                 report.errors += 1
                 log.exception("enqueue_failed", deal_id=deal_id)
                 continue
-        report.created += partial.created
-        report.expired_deals += partial.expired_deals
-        report.skipped.update(partial.skipped)
-        report.planned.extend(partial.planned)
-    if plan:
-        report.created = 0
+            report.created += partial.created
+            report.expired_deals += partial.expired_deals
+            report.skipped.update(partial.skipped)
+            report.planned.extend(partial.planned)
+        if plan:
+            preview_session.rollback()
+            report.created = 0
     log.info("publishing_enqueue", **report.as_dict())
     return report

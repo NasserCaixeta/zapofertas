@@ -294,3 +294,28 @@ def test_error_in_one_deal_does_not_stop_others(db_session, shopee, run, monkeyp
     report = run()
     assert report.errors == 1 and report.created == 1
     assert [p.deal_id for p in _pubs(db_session)] == [good.id]
+
+
+def test_plan_respects_product_window_and_daily_limit(db_session, shopee, run):
+    product = mk_product(db_session)
+    mk_channel(db_session, daily_limit=1)
+    winner = mk_deal(db_session, shopee, product=product, score=95)
+    mk_deal(db_session, shopee, product=product, score=90)
+    mk_deal(db_session, shopee, score=85)
+
+    report = run(plan=True)
+    assert [item.deal_id for item in report.planned] == [winner.id]
+    assert report.skipped["product_recently_published"] == 1
+    assert report.skipped["daily_limit"] == 1
+    assert _pubs(db_session) == []
+
+
+def test_connector_from_other_origin_does_not_generate_link(db_session, shopee, run):
+    mk_deal(db_session, shopee, origin="mock")
+    mk_channel(db_session)
+    real_connector = FakeShopee()
+
+    report = run({"shopee": real_connector})
+    assert report.skipped["connector_origin_mismatch"] == 1
+    assert real_connector.calls == 0
+    assert _pubs(db_session) == []
