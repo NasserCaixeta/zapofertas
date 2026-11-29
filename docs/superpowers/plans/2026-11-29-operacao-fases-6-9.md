@@ -37,7 +37,11 @@ os adaptadores, os limites da confirmação de estoque e o isolamento de rede.
 O ensaio local de restauração via Compose confirmou a revisão `0007` e os 64
 anúncios do banco original em um banco novo. Uma nova tentativa sobre o mesmo
 destino foi recusada. A aplicação do Compose foi inspecionada com o serviço
-WAHA opcional configurado para loopback. Envio aos provedores, upload ao S3,
+WAHA opcional configurado para loopback. Um Compose de produção isolado
+rodou com imagem-base em cache e o código atual. A migration chegou a
+`0007`, o seed criou 27 registros, a API respondeu com banco e Redis
+saudáveis, e o worker respondeu ao ping do Celery com o beat no ar.
+Envio aos provedores, upload ao S3,
 deploy externo e observação de produção dependem da configuração real.
 
 A verificação HEAD transitória pode ser repetida antes do envio. Respostas
