@@ -90,6 +90,7 @@ class Rules(_Model):
     republish_price_drop_pct: Decimal = Field(default=Decimal("0.05"), gt=0, lt=1)
     product_window_hours: int = Field(default=12, ge=0)
     jitter_max_s: int = Field(default=90, ge=0)
+    global_daily_limit: int = Field(default=100, ge=1)
     snapshot_max_age_minutes: int = Field(default=60, ge=1)
     reaper_sending_timeout_minutes: int = Field(default=10, ge=1)
     max_attempts: int = Field(default=3, ge=1)

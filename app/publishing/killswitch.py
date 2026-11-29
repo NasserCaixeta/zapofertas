@@ -63,7 +63,7 @@ def kill_switch_status(settings: Settings, redis: Redis) -> KillSwitchStatus:
 
 
 def is_publishing_blocked(settings: Settings, redis: Redis) -> bool:
-    return kill_switch_status(settings, redis).active
+    return settings.shadow_mode or kill_switch_status(settings, redis).active
 
 
 def _describe(st: KillSwitchStatus) -> str:

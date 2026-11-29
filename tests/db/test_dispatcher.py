@@ -46,11 +46,11 @@ def queue(db_session, session_factory, shopee, cfg):
 
 @pytest.fixture
 def run(session_factory, cfg):
-    def invoke(*, publishers=None, dry_run=True, is_blocked=lambda: False, now=NOW):
+    def invoke(*, publishers=None, dry_run=True, is_blocked=lambda: False, now=NOW, config=None):
         return dispatch(
             session_factory,
             publishers=publishers or build_publisher_registry(),
-            cfg=cfg,
+            cfg=config or cfg,
             dry_run=dry_run,
             is_blocked=is_blocked,
             now=lambda: now,
@@ -290,3 +290,53 @@ def test_kill_switch_before_send_stops_publisher(db_session, queue, run):
     assert run(is_blocked=lambda: next(checks)).skipped["kill_switch"] == 1
     db_session.refresh(pub)
     assert pub.status == "pending" and pub.attempts == 0 and pub.external_message_id is None
+
+
+def test_global_daily_limit_counts_all_channels(db_session, queue, run, cfg):
+    limited = cfg.model_copy(
+        update={"rules": cfg.rules.model_copy(update={"global_daily_limit": 1})}
+    )
+    first, deal, _ = queue()
+    first.paused = True
+    deal.status = "expired"
+    _, _, second = queue(channel=mk_channel(db_session))
+    deal.status = "approved"
+    first.paused = False
+    db_session.flush()
+    report = run(config=limited)
+    assert report.sent == 1 and report.skipped["global_daily_limit"] == 1
+    db_session.refresh(second)
+    assert second.status == "pending"
+
+
+def test_telegram_test_mode_persists_exact_delivered_message(db_session, queue, run, monkeypatch):
+    import httpx
+
+    from app.publishing import gateways
+
+    channel = mk_channel(db_session, "telegram_channel")
+    channel.external_id = "-1001234"
+    _, _, pub = queue(channel=channel)
+    monkeypatch.setattr(gateways, "affiliate_link_is_reachable", lambda _url, _hosts: True)
+    observed = []
+
+    def handle(request):
+        import json
+
+        if request.url.path.endswith("/getChat"):
+            return httpx.Response(200, json={"ok": True, "result": {"type": "channel"}})
+        observed.append(json.loads(request.content)["text"])
+        return httpx.Response(200, json={"ok": True, "result": {"message_id": 73}})
+
+    with httpx.Client(transport=httpx.MockTransport(handle)) as client:
+        registry = build_publisher_registry()
+        registry.register(
+            "telegram_channel", gateways.TelegramPublisher(client, "111:test", {"-1001234"})
+        )
+        assert run(publishers=registry, dry_run=False).sent == 1
+        assert run(publishers=registry, dry_run=False).sent == 0
+
+    db_session.refresh(pub)
+    assert pub.dry_run is False and pub.external_message_id == "73"
+    assert observed == [pub.message]
+    assert pub.message.startswith("[TESTE]\n")

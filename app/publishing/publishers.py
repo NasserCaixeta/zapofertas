@@ -1,11 +1,14 @@
 """Contrato de envio e publishers da fase 5."""
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
 from uuid import uuid4
 
 import structlog
+
+if TYPE_CHECKING:
+    from app.core.config import Settings
 
 log = structlog.get_logger(__name__)
 
@@ -26,6 +29,7 @@ class OutgoingMessage:
     image_url: str | None
     link_url: str
     data_origin: str
+    affiliate_hosts: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -34,6 +38,12 @@ class DeliveryResult:
     external_message_id: str | None = None
     retryable: bool = False
     error: str | None = None
+    retry_after_s: int | None = None
+    sent_text: str | None = None
+
+
+class PublicationBlocked(RuntimeError):
+    """O bloqueio foi acionado antes da chamada de entrega."""
 
 
 class Publisher(Protocol):
@@ -70,9 +80,7 @@ class RefusingPublisher:
         self.channel_type = channel_type
 
     def send(self, channel: ChannelTarget, message: OutgoingMessage) -> DeliveryResult:
-        return DeliveryResult(
-            False, error=f"publisher {self.channel_type} não implementado (fase 6)"
-        )
+        return DeliveryResult(False, error=f"publisher {self.channel_type} não configurado")
 
 
 class PublisherRegistry:
@@ -94,7 +102,40 @@ class PublisherRegistry:
         return publisher if publisher is not None else RefusingPublisher(channel_type)
 
 
-def build_publisher_registry() -> PublisherRegistry:
-    return PublisherRegistry(
+def build_publisher_registry(
+    settings: "Settings | None" = None, *, is_blocked: Callable[[], bool] | None = None
+) -> PublisherRegistry:
+    from app.publishing.gateways import TelegramPublisher, WahaPublisher
+
+    registry = PublisherRegistry(
         {channel: RefusingPublisher(channel) for channel in ("whatsapp_group", "telegram_channel")}
     )
+    if settings is None or settings.dry_run or settings.shadow_mode:
+        return registry
+    if settings.telegram_bot_token and settings.telegram_channel_ids:
+        registry.register(
+            "telegram_channel",
+            TelegramPublisher(
+                None,
+                settings.telegram_bot_token.get_secret_value(),
+                set(settings.telegram_channel_ids),
+                test_only=settings.live_test_only,
+                is_blocked=is_blocked,
+                image_hosts=tuple(settings.publishing_image_hosts),
+            ),
+        )
+    if settings.waha_url and settings.waha_api_key and settings.waha_group_ids:
+        registry.register(
+            "whatsapp_group",
+            WahaPublisher(
+                None,
+                str(settings.waha_url),
+                settings.waha_api_key.get_secret_value(),
+                settings.waha_session,
+                set(settings.waha_group_ids),
+                test_only=settings.live_test_only,
+                is_blocked=is_blocked,
+                image_hosts=tuple(settings.publishing_image_hosts),
+            ),
+        )
+    return registry

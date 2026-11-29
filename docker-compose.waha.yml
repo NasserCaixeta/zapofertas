@@ -1,0 +1,21 @@
+services:
+  waha:
+    image: ${WAHA_IMAGE:?defina WAHA_IMAGE para a versão de WAHA validada}
+    environment:
+      WHATSAPP_DEFAULT_ENGINE: GOWS
+      WHATSAPP_SWAGGER_ENABLED: "false"
+      WAHA_DASHBOARD_ENABLED: "false"
+      WAHA_API_KEY: ${WAHA_API_KEY:?defina WAHA_API_KEY em .env}
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - waha_sessions:/app/.sessions
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  waha_sessions:

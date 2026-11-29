@@ -13,7 +13,7 @@ from datetime import datetime
 from typing import Any, Literal
 
 import structlog
-from sqlalchemy import select, text
+from sqlalchemy import select, text, update
 from sqlalchemy.exc import DBAPIError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -117,14 +117,17 @@ def finish_run(
     finished_at: datetime,
 ) -> None:
     with session_factory() as session:
-        run = session.get(CollectionRun, run_id)
-        if run is None:  # pragma: no cover - run apagado por fora
-            return
-        run.status = status
-        run.finished_at = finished_at
-        run.items_seen = counters.seen
-        run.items_new = counters.new
-        run.error_count = counters.errors
+        session.execute(
+            update(CollectionRun)
+            .where(CollectionRun.id == run_id, CollectionRun.status == "running")
+            .values(
+                status=status,
+                finished_at=finished_at,
+                items_seen=counters.seen,
+                items_new=counters.new,
+                error_count=counters.errors,
+            )
+        )
         session.commit()
 
 

@@ -12,6 +12,7 @@ rules:
   republish_price_drop_pct: "0.05"
   # Mesmo produto (outro listing) no mesmo canal: no máximo 1 publicação nesta janela.
   product_window_hours: 12
+  global_daily_limit: 100
   # Jitter máximo somado ao `min_interval_s` do canal (determinístico por publicação).
   jitter_max_s: 90
   # Revalidação just-in-time: snapshot do deal mais velho que isto não é publicado.

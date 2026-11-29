@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Literal, Self
 
 from pydantic import (
+    AnyHttpUrl,
     Field,
     PostgresDsn,
     RedisDsn,
@@ -43,6 +44,17 @@ class Settings(BaseSettings):
     log_level: LogLevel = "INFO"
     mock_connectors: bool = True
     kill_switch: bool = False
+    shadow_mode: bool = False
+    live_test_only: bool = True
+    publishing_image_hosts: list[str] = Field(default_factory=list)
+
+    telegram_bot_token: SecretStr | None = None
+    telegram_channel_ids: list[str] = Field(default_factory=list)
+    telegram_alert_chat_id: str | None = None
+    waha_url: AnyHttpUrl | None = None
+    waha_api_key: SecretStr | None = None
+    waha_session: str = Field(default="default", pattern=r"^[A-Za-z0-9_-]+$")
+    waha_group_ids: list[str] = Field(default_factory=list)
 
     shopee_enabled: bool = False
     shopee_app_id: str | None = None
@@ -106,6 +118,24 @@ class Settings(BaseSettings):
     @classmethod
     def _upper_uf(cls, value: object) -> object:
         return value.strip().upper() if isinstance(value, str) else value
+
+    @model_validator(mode="after")
+    def _check_publishers(self) -> Self:
+        if (self.telegram_channel_ids or self.telegram_alert_chat_id) and not _has_value(
+            self.telegram_bot_token
+        ):
+            raise ValueError("destinos Telegram exigem TELEGRAM_BOT_TOKEN")
+        if self.waha_group_ids and (not self.waha_url or not _has_value(self.waha_api_key)):
+            raise ValueError("destinos WhatsApp exigem WAHA_URL e WAHA_API_KEY")
+        if self.waha_url and (
+            self.waha_url.username
+            or self.waha_url.password
+            or self.waha_url.query
+            or self.waha_url.fragment
+            or self.waha_url.path not in (None, "", "/")
+        ):
+            raise ValueError("WAHA_URL precisa conter apenas a origem do gateway")
+        return self
 
     @model_validator(mode="after")
     def _check_marketplaces(self) -> Self:

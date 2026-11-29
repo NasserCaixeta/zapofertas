@@ -7,6 +7,26 @@ Monólito modular Python, síncrono (SQLAlchemy 2.0 + psycopg 3, `httpx.Client`)
 síncrono e o volume é baixo. Postgres guarda tudo; Redis é broker do Celery, rate limit,
 circuit breaker e locks.
 
+## Fases 6–9 — integrações e operação
+
+- Os publishers usam Telegram Bot API e WAHA GOWS quando configurados e com
+  `DRY_RUN=false`. O modo de teste marca mensagens com `[TESTE]`. Os dois
+  adaptadores verificam o destino permitido, o HEAD do link, e consultam o
+  kill switch imediatamente antes da chamada de envio. O limite global é
+  reservado no banco sob lock consultivo.
+- Os conectores Shopee e AliExpress substituem os mocks quando habilitados.
+  Ambos assinam suas consultas e usam o cliente resiliente. Sem confirmação
+  de estoque, guardam a oferta como indisponível para publicação. A CLI de
+  validação testa a resposta da API antes da primeira coleta.
+- O Compose de produção isola PostgreSQL e Redis, com AOF para Redis. O deploy
+  inclui backup, restauração isolada, recuperação de coletas abandonadas e CI.
+- `SHADOW_MODE=true` permite coleta e curadoria com a publicação de ofertas
+  bloqueada. O relatório compara dias UTC completos e usa a decisão original
+  armazenada no score, mesmo quando o estado da oferta muda depois.
+
+Detalhes em [publicação](PUBLICACAO.md), [marketplaces](MARKETPLACES.md),
+[deploy](RUNBOOK.md) e [shadow](SHADOW.md).
+
 ## Fase 5 — publicação simulada
 
 ```mermaid
@@ -35,7 +55,7 @@ flowchart LR
 - `app/publishing/killswitch.py` combina a flag de configuração e a flag imediata do Redis.
   Falha no Redis bloqueia a publicação. O dispatcher consulta a flag novamente antes da entrega.
 - `app/publishing/publishers.py` seleciona `DryRunPublisher` para `DRY_RUN=true` ou
-  canal `dry_run`. Os adaptadores reais ainda recusam a entrega. Deals mock só entram
+  canal `dry_run`. Um destino real precisa de credenciais e configuração. Deals mock só entram
   no canal `dry_run`, com guarda no código e no banco. Para ensaio de ofertas
   reais, use um canal separado do destino que será ativado: uma simulação grava
   `sent` e consome a chave de idempotência do canal selecionado.

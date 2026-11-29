@@ -38,6 +38,17 @@ def build_beat_schedule(settings: Settings) -> dict[str, dict[str, Any]]:
             "schedule": timedelta(seconds=interval),
             "options": {"expires": interval},
         }
+    schedule["collection-run-reaper"] = {
+        "task": "maintenance.reap_collection_runs",
+        "schedule": timedelta(minutes=10),
+        "options": {"expires": 600},
+    }
+    if settings.telegram_alert_chat_id:
+        schedule["operational-alerts"] = {
+            "task": "publishing.alerts",
+            "schedule": timedelta(minutes=5),
+            "options": {"expires": 300},
+        }
     return schedule
 
 
@@ -56,12 +67,14 @@ def _limits(lock_ttl_s: int) -> dict[str, int]:
 
 
 def build_task_annotations(settings: Settings) -> dict[str, dict[str, int]]:
-    from app.tasks.maintenance import RETENTION_LOCK_TTL_S
+    from app.tasks.maintenance import COLLECTION_REAP_LOCK_TTL_S, RETENTION_LOCK_TTL_S
     from app.tasks.publishing import LOCK_TTLS
 
     return {
         "discovery.category": _limits(settings.discovery_lock_ttl_s),
         "discovery.watchlist": _limits(settings.watchlist_lock_ttl_s),
         "maintenance.retention": _limits(RETENTION_LOCK_TTL_S),
+        "maintenance.reap_collection_runs": _limits(COLLECTION_REAP_LOCK_TTL_S),
+        "publishing.alerts": {"soft_time_limit": 60, "time_limit": 90},
         **{f"publishing.{action}": _limits(ttl) for action, ttl in LOCK_TTLS.items()},
     }

@@ -55,6 +55,9 @@ def configure_logging(level: str = "INFO") -> None:
     root = logging.getLogger()
     root.handlers = [handler]
     root.setLevel(level.upper())
+    # A Bot API inclui o token no caminho da URL. Logs HTTP não devem registrá-lo.
+    for name in ("httpx", "httpcore"):
+        logging.getLogger(name).setLevel(logging.WARNING)
     for name in ("uvicorn", "uvicorn.error", "uvicorn.access", "celery"):
         lib_logger = logging.getLogger(name)
         lib_logger.handlers = []

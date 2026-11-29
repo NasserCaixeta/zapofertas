@@ -17,7 +17,9 @@ FROM python:3.12-slim-bookworm AS runtime
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     PATH="/app/.venv/bin:$PATH"
-RUN groupadd --system app && useradd --system --gid app --home-dir /app --no-create-home app
+RUN groupadd --system app \
+    && useradd --system --gid app --home-dir /app --no-create-home app \
+    && install -d -o app -g app /var/lib/celery
 WORKDIR /app
 # Código e venv pertencem a root; o usuário `app` só lê e executa.
 COPY --from=builder /app /app

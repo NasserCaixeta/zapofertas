@@ -49,8 +49,12 @@ def main(
 
     factory = session_factory if session_factory is not None else get_sessionmaker()
     redis = redis if redis is not None else get_redis()
-    blocked = kill_switch_status(settings, redis).active
-    print(f"DRY_RUN={settings.dry_run} | kill switch {'ATIVO' if blocked else 'inativo'}")
+    kill_switch = kill_switch_status(settings, redis).active
+    blocked = settings.shadow_mode or kill_switch
+    print(
+        f"DRY_RUN={settings.dry_run} | SHADOW_MODE={settings.shadow_mode} "
+        f"| kill switch {'ATIVO' if kill_switch else 'inativo'}"
+    )
     if args.pending or args.sent is not None:
         with factory() as session:
             if args.pending:

@@ -44,11 +44,15 @@ def main(
     factory = session_factory if session_factory is not None else get_sessionmaker()
     registry = registry if registry is not None else build_registry(settings)
     redis = redis if redis is not None else get_redis()
-    publishers = publishers if publishers is not None else build_publisher_registry()
 
     def blocked() -> bool:
         return is_publishing_blocked(settings, redis)
 
+    publishers = (
+        publishers
+        if publishers is not None
+        else build_publisher_registry(settings, is_blocked=blocked)
+    )
     recovered = reap(factory, cfg=cfg, now=utcnow())
     queued = enqueue(factory, registry=registry, cfg=cfg, blocked=blocked(), now=utcnow())
     delivered = dispatch(

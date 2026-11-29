@@ -7,7 +7,7 @@ from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import structlog
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.affiliate.engine import validate_affiliate_url
@@ -20,7 +20,12 @@ from app.publishing.config import PublishingConfig
 from app.publishing.message import applied_coupon_is_valid, load_message_data, render_message
 from app.publishing.models import Channel, Publication
 from app.publishing.outbox import is_latest_snapshot
-from app.publishing.publishers import ChannelTarget, OutgoingMessage, PublisherRegistry
+from app.publishing.publishers import (
+    ChannelTarget,
+    OutgoingMessage,
+    PublicationBlocked,
+    PublisherRegistry,
+)
 from app.publishing.reasons import PublishReason as R
 from app.publishing.rules import (
     local_day_start,
@@ -31,6 +36,7 @@ from app.publishing.rules import (
 )
 
 log = structlog.get_logger(__name__)
+_GLOBAL_LIMIT_LOCK = (704527, 2)
 
 
 @dataclass
@@ -119,6 +125,28 @@ def _claim(
     skipped: Counter[str],
     excluded: set[int],
 ) -> _Claim | None:
+    # Serializa a reserva global. A transação de envio usa apenas locks por canal.
+    session.execute(select(func.pg_advisory_xact_lock(*_GLOBAL_LIMIT_LOCK)))
+    day_start = local_day_start(now, ZoneInfo(cfg.timezone))
+    used = session.scalar(
+        select(func.count())
+        .select_from(Publication)
+        .where(
+            or_(
+                Publication.status == "sending",
+                and_(
+                    Publication.status.in_(("sent", "unknown")),
+                    func.coalesce(
+                        Publication.sent_at, Publication.last_attempt_at, Publication.created_at
+                    )
+                    >= day_start,
+                ),
+            )
+        )
+    )
+    if used >= cfg.rules.global_daily_limit:
+        skipped[R.GLOBAL_DAILY_LIMIT] += 1
+        return None
     while True:
         pub = session.scalars(
             select(Publication)
@@ -284,14 +312,24 @@ def _deliver(
     rendered = render_message(data, cfg.template_for(channel.type))
     publisher = publishers.resolve(channel.type, dry_run=dry_run)
     target = ChannelTarget(channel.id, channel.type, channel.external_id, channel.name)
+    marketplace = session.get(Marketplace, listing.marketplace_id)
     message = OutgoingMessage(
-        pub.id, pub.idempotency_key, rendered.text, rendered.image_url, url, deal.data_origin
+        pub.id,
+        pub.idempotency_key,
+        rendered.text,
+        rendered.image_url,
+        url,
+        deal.data_origin,
+        tuple(cfg.affiliate.allowed_hosts.get(marketplace.code, ())),
     )
     if is_blocked():
         _release_claim(pub, claim, R.KILL_SWITCH)
         return R.KILL_SWITCH
     try:
         result = publisher.send(target, message)
+    except PublicationBlocked:
+        _release_claim(pub, claim, R.KILL_SWITCH)
+        return R.KILL_SWITCH
     except Exception as exc:
         log.exception("publisher_error", publication_id=pub.id, channel_id=channel.id)
         pub.status, pub.last_error = "unknown", f"{R.PUBLISHER_ERROR}: {type(exc).__name__}"
@@ -300,7 +338,7 @@ def _deliver(
         pub.status = "sent"
         pub.sent_at = now()
         pub.external_message_id = result.external_message_id
-        pub.message = rendered.text
+        pub.message = result.sent_text if result.sent_text is not None else rendered.text
         pub.dry_run = publisher.is_dry_run
         pub.last_error = None
         if deal.status == "approved":
@@ -312,7 +350,7 @@ def _deliver(
                 pub.attempts, cfg.rules.retry_backoff_base_s, cfg.rules.retry_backoff_max_s
             )
             pub.status = "failed_retryable"
-            pub.scheduled_at = now() + timedelta(seconds=delay)
+            pub.scheduled_at = now() + timedelta(seconds=max(delay, result.retry_after_s or 0))
             pub.last_error = result.error
             return "retry"
         pub.status, pub.last_error = "failed", R.MAX_ATTEMPTS

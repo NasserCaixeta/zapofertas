@@ -37,12 +37,13 @@ def dispatch_task() -> dict:
     with redis_lock(d.redis, "lock:publishing:dispatch", LOCK_TTLS["dispatch"]) as acquired:
         if not acquired:
             return {"status": "locked"}
+        blocked = partial(is_publishing_blocked, d.settings, d.redis)
         return dispatch(
             d.session_factory,
-            publishers=build_publisher_registry(),
+            publishers=build_publisher_registry(d.settings, is_blocked=blocked),
             cfg=load_publishing_config(d.settings.publishing_config_path),
             dry_run=d.settings.dry_run,
-            is_blocked=partial(is_publishing_blocked, d.settings, d.redis),
+            is_blocked=blocked,
         ).as_dict()
 
 
@@ -59,3 +60,10 @@ def reap_task() -> dict[str, int | str]:
                 now=utcnow(),
             )
         }
+
+
+@shared_task(name="publishing.alerts")
+def alerts_task() -> dict[str, int]:
+    from app.publishing.alerts import send_operational_alerts
+
+    return {"sent": send_operational_alerts(deps())}

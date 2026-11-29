@@ -11,6 +11,7 @@ class PublishReason(StrEnum):
     OUTSIDE_ACTIVE_HOURS = "outside_active_hours"
     INVALID_ACTIVE_HOURS = "invalid_active_hours"
     DAILY_LIMIT = "daily_limit"
+    GLOBAL_DAILY_LIMIT = "global_daily_limit"
     MIN_INTERVAL = "min_interval"
     CHANNEL_BUSY = "channel_busy"
     MOCK_ON_REAL_CHANNEL = "mock_on_real_channel"

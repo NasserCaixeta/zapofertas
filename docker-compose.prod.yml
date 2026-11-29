@@ -1,0 +1,45 @@
+x-logging: &bounded-logs
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  postgres:
+    ports: !reset []
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD em .env}
+    logging: *bounded-logs
+
+  redis:
+    ports: !reset []
+    command: ["redis-server", "--maxmemory", "128mb", "--maxmemory-policy", "noeviction", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+    logging: *bounded-logs
+
+  api:
+    logging: *bounded-logs
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).close()"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  worker:
+    logging: *bounded-logs
+
+  beat:
+    logging: *bounded-logs
+    volumes:
+      - beatdata:/var/lib/celery
+    # O volume herda a propriedade do diretório vazio criado no Dockerfile.
+    command: ["celery", "-A", "app.worker", "beat", "--loglevel", "INFO", "--schedule", "/var/lib/celery/beat"]
+
+volumes:
+  redisdata:
+  beatdata:

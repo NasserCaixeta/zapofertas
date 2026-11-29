@@ -58,3 +58,24 @@ def test_preview_omits_discount_when_applied_coupon_is_unavailable(
     output = capsys.readouterr().out
     assert "cupom indisponível" in output
     assert "Publicidade" not in output
+
+
+def test_shadow_blocks_publication_even_with_dry_run_off(
+    db_session, session_factory, shopee, base_env, monkeypatch
+):
+    from app.core.config import Settings
+
+    mk_deal(db_session, shopee, origin="mock")
+    ensure_dry_run_channel(db_session)
+    monkeypatch.setattr(run, "utcnow", lambda: NOW)
+    assert (
+        run.main(
+            ["--once"],
+            session_factory=session_factory,
+            registry={"shopee": ShopeeMock()},
+            redis=FakeRedis(),
+            settings=Settings(shadow_mode=True, dry_run=False),
+        )
+        == 0
+    )
+    assert db_session.scalar(select(func.count()).select_from(Publication)) == 0

@@ -4,16 +4,15 @@ Motor automatizado que descobre, valida, pontua e publica ofertas de tecnologia 
 de afiliado próprio (WhatsApp e Telegram). Monólito modular em Python: FastAPI (health/admin),
 Celery (worker + beat), PostgreSQL e Redis, tudo via Docker Compose.
 
-Estado atual: **fases 0–5** — configuração validada, health check, schema completo com
-migrations, seeds, contrato de conectores, cliente HTTP resiliente, mocks dos 4 marketplaces e
-o pipeline de descoberta: normalização, persistência de listings/produtos, histórico de preços
-com preço final (cupom, frete, impostos de importação), watchlist, estatísticas de preço,
-retenção e tasks Celery agendadas, e a curadoria determinística (hard gates, Deal Score 0–100,
-confiança, decisões `approved`/`review`/`rejected` com motivos, config em `config/scoring.yaml`).
-Roda inteiro **sem nenhuma credencial**.
-A publicação simulada inclui links de afiliado, fila idempotente, limites por canal e
-mensagens em pt-BR. Os adaptadores de envio e conectores reais entram nas próximas fases
-(ver `docs/superpowers/specs/2026-11-27-zapofertas-design.md`).
+O fluxo local, da descoberta à publicação simulada, roda sem credenciais.
+O repositório já inclui os adaptadores WAHA e Telegram, os conectores Shopee e
+AliExpress, o deploy com backup e restauração e o relatório de shadow.
+A ativação ao vivo depende de validação com os serviços e com dados reais.
+
+- [Canais privados e alertas](docs/PUBLICACAO.md)
+- [Credenciais, conectores e estoque](docs/MARKETPLACES.md)
+- [Deploy e recuperação](docs/RUNBOOK.md)
+- [Shadow e decisão de ativação](docs/SHADOW.md)
 
 ## Como rodar
 
@@ -70,7 +69,8 @@ app/
   affiliate/   links de afiliado
   publishing/  canais, outbox, mensagens, despacho, dry-run e kill switch
   demo/        histórico sintético para demonstração local
-  connectors/  contrato, parsing monetário, registry por feature flag, cliente HTTP, mocks
+  connectors/  contrato, cliente HTTP, conectores mock e reais atrás de flags
+  shadow/      relatório da coleta real e das decisões da curadoria
 config/categories.yaml   categorias do escopo (editável sem deploy)
 config/scoring.yaml      pesos, limiares e listas da curadoria (versionado)
 config/publishing.yaml   dedup, limites, templates e domínios de afiliados
