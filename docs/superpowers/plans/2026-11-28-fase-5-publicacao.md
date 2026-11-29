@@ -151,9 +151,9 @@
 - Produces: `Publisher(Protocol)`: `is_dry_run: bool`; `send(channel: ChannelTarget, message: OutgoingMessage) -> DeliveryResult`. Contrato: `retryable=True` só quando o publisher tem certeza de que nada foi entregue; exceção = estado desconhecido.
 - Produces: `DryRunPublisher` (log `dry_run_message` com canal, publicação, texto e imagem; guarda em `self.sent`; id `dryrun-<publication_id>-<hex12>`); `RefusingPublisher(channel_type)` (recusa, `retryable=False`, erro "publisher <tipo> não implementado (fase 6)"); `PublisherRegistry(publishers=None, dry_run=None)` com `register(channel_type, publisher)` e `resolve(channel_type, *, dry_run: bool) -> Publisher`; `build_publisher_registry() -> PublisherRegistry` (whatsapp/telegram → `RefusingPublisher`).
 
-- [ ] **Step 1: testes** — dry_run força DryRun para whatsapp; canal `dry_run` sempre DryRun mesmo com `dry_run=False`; whatsapp real → recusa; `register` substitui; DryRun loga e acumula.
-- [ ] **Step 2–4:** FAIL → implementar → PASS + ruff.
-- [ ] **Step 5:** commit `feat(publishing): Publisher port, DryRunPublisher e registry por tipo de canal`.
+- [x] **Step 1: testes** — dry_run força DryRun para whatsapp; canal `dry_run` sempre DryRun mesmo com `dry_run=False`; whatsapp real → recusa; `register` substitui; DryRun loga e acumula.
+- [x] **Step 2–4:** FAIL → implementar → PASS + ruff.
+- [x] **Step 5:** commit `feat(publishing): Publisher port, DryRunPublisher e registry por tipo de canal`.
 
 ### Task 9: Dispatcher (claim, JIT, envio) e reaper
 
@@ -167,9 +167,9 @@
 - Entrega (transação 2): `FOR UPDATE` em listing, deal e publicação. Kill switch ligado → volta a `pending` (`last_error='kill_switch'`). JIT: deal `approved`/`published` (`deal_not_approved`), último snapshot do listing (`deal_superseded`), snapshot ≤ `snapshot_max_age_minutes` (`snapshot_stale`), disponível (`unavailable`), mock × canal real (`mock_on_real_channel`), link `valid` e revalidado (`link_invalid`) → `failed` com o motivo. Renderiza (`load_message_data` + template do canal), resolve o publisher, envia. `ok` → `sent`, `external_message_id`, `sent_at`, `message`, `dry_run`; deal `approved` → `published`. Recusa retryable e `attempts < max_attempts` → `failed_retryable` com `scheduled_at = now + retry_delay_s`; retryable no limite → `failed` (`max_attempts`); não retryable → `failed` (`publisher_refused: …`); exceção → `unknown` (`publisher_error: …`). Commit.
 - Reaper: `sending` com `last_attempt_at < now − reaper_sending_timeout_minutes` → `unknown` (`reaped_unknown`), via `FOR UPDATE SKIP LOCKED` (não toca a linha de um envio em andamento).
 
-- [ ] **Step 1: testes** — `test_dispatch_sends_and_publishes_deal` (mensagem gravada com rodapé, `dry_run=True`, deal `published`); `test_dispatch_twice_sends_once`; `test_reaper_marks_unknown_and_never_resends`; `test_reaper_ignores_recent_sending`; `test_jit_superseded`, `test_jit_stale`, `test_jit_unavailable`, `test_jit_link_invalid`, `test_jit_deal_expired`; `test_dry_run_forces_dryrun_for_real_channel` (deal real em canal whatsapp com DRY_RUN=true → DryRun); `test_real_channel_without_dry_run_is_refused` (DRY_RUN=false → stub recusa → `failed`); `test_mock_on_real_channel_blocked_in_code` (checagem do dispatcher, chamada direta da função de JIT); `test_retryable_backoff_then_max_attempts`; `test_publisher_exception_is_unknown`; `test_min_interval_and_jitter`; `test_daily_limit_at_dispatch`; `test_outside_active_hours_waits`; `test_kill_switch_blocks_dispatch`; `test_kill_switch_between_claim_and_send`.
-- [ ] **Step 2–4:** FAIL → implementar → PASS + ruff.
-- [ ] **Step 5:** commit `feat(publishing): dispatcher com revalidação JIT, retries e reaper`.
+- [x] **Step 1: testes** — `test_dispatch_sends_and_publishes_deal` (mensagem gravada com rodapé, `dry_run=True`, deal `published`); `test_dispatch_twice_sends_once`; `test_reaper_marks_unknown_and_never_resends`; `test_reaper_ignores_recent_sending`; `test_jit_superseded`, `test_jit_stale`, `test_jit_unavailable`, `test_jit_link_invalid`, `test_jit_deal_expired`; `test_dry_run_forces_dryrun_for_real_channel` (deal real em canal whatsapp com DRY_RUN=true → DryRun); `test_real_channel_without_dry_run_is_refused` (DRY_RUN=false → stub recusa → `failed`); `test_mock_on_real_channel_blocked_in_code` (checagem do dispatcher, chamada direta da função de JIT); `test_retryable_backoff_then_max_attempts`; `test_publisher_exception_is_unknown`; `test_min_interval_and_jitter`; `test_daily_limit_at_dispatch`; `test_outside_active_hours_waits`; `test_kill_switch_blocks_dispatch`; `test_kill_switch_between_claim_and_send`.
+- [x] **Step 2–4:** FAIL → implementar → PASS + ruff.
+- [x] **Step 5:** commit `feat(publishing): dispatcher com revalidação JIT, retries e reaper`.
 
 ### Task 10: Tasks Celery e agenda
 
@@ -180,9 +180,9 @@
 **Interfaces:**
 - `publishing.enqueue` (lock `lock:publishing:enqueue`, TTL 300), `publishing.dispatch` (lock `lock:publishing:dispatch`, TTL 120), `publishing.reap` (lock `lock:publishing:reap`, TTL 120); lock ocupado → `{"status": "locked"}`. `is_publishing_blocked(settings, redis)` como kill switch. Beat: intervalos de `Settings.publishing_*_interval_s`, `expires` = intervalo; annotations com folgas abaixo do TTL.
 
-- [ ] **Step 1: testes** sem banco (serviços monkeypatched): delegação com argumentos certos, locked, kill switch passado como `blocked`, agenda com as 3 entradas.
-- [ ] **Step 2–4:** FAIL → implementar → PASS + ruff.
-- [ ] **Step 5:** commit `feat(tasks): tasks periódicas de enqueue, dispatch e reaper`.
+- [x] **Step 1: testes** sem banco (serviços monkeypatched): delegação com argumentos certos, locked, kill switch passado como `blocked`, agenda com as 3 entradas.
+- [x] **Step 2–4:** FAIL → implementar → PASS + ruff.
+- [x] **Step 5:** commit `feat(tasks): tasks periódicas de enqueue, dispatch e reaper`.
 
 ### Task 11: CLIs (preview, run, canal dry_run)
 
@@ -194,9 +194,9 @@
 - `preview.main(argv, *, session_factory=None, registry=None, settings=None, cfg=None) -> int`: default = plano do enqueue (sem gravar) renderizado por canal; `--pending` (fila atual), `--sent N` (mensagens gravadas). Cabeçalho com DRY_RUN e kill switch.
 - `run.main(argv, ...) -> int`: `--once` → reap, enqueue, dispatch (síncrono, sem lock), imprime contadores; exit 0, 2 em uso/config inválida.
 
-- [ ] **Step 1: testes** — preview mostra mensagem completa e não grava nada; `--sent` mostra a mensagem enviada; `run --once` envia via DryRun e 2ª execução não reenvia; seed idempotente.
-- [ ] **Step 2–4:** FAIL → implementar → PASS + ruff.
-- [ ] **Step 5:** commit `feat(publishing): CLIs de preview, execução síncrona e canal dry_run`.
+- [x] **Step 1: testes** — preview mostra mensagem completa e não grava nada; `--sent` mostra a mensagem enviada; `run --once` envia via DryRun e 2ª execução não reenvia; seed idempotente.
+- [x] **Step 2–4:** FAIL → implementar → PASS + ruff.
+- [x] **Step 5:** commit `feat(publishing): CLIs de preview, execução síncrona e canal dry_run`.
 
 ### Task 12: Demonstração ponta a ponta e documentação
 
@@ -208,13 +208,53 @@
 - `seed_history(session, *, listing_ids: Sequence[int] | None, limit: int, days: int, count: int, markup: Decimal, now: datetime) -> list[int]` — escolhe listings mock cujo último deal está em `review` só por falta de histórico (motivos ⊆ `insufficient_history`, `insufficient_history_days`, `low_confidence`, `score_below_auto`), sem histórico sintético prévio; insere `count` snapshots espaçados em `days` dias antes do primeiro snapshot do listing, preço = último preço × `markup`; devolve os listings tocados. `main(argv)` recusa `APP_ENV` fora de `local`/`test` (exit 2).
 - E2E: mocks → descoberta+curadoria → `seed_history` → nova descoberta → ≥ 1 `approved` → canal dry_run → `enqueue` → `dispatch` → publicações `sent` com rodapé, deals `published`; `dispatch`/`enqueue` de novo → nada novo.
 
-- [ ] **Step 1: testes** — `test_seed_history_refuses_production`; `test_seed_history_marks_synthetic_and_only_mock`; `test_pipeline_e2e_dry_run`.
-- [ ] **Step 2–4:** FAIL → implementar (ajustar `markup` default até o pipeline mock aprovar) → PASS + ruff.
-- [ ] **Step 5:** docs; demonstração contra o compose; colar saída aqui.
-- [ ] **Step 6:** commit `feat(demo): histórico sintético e prova ponta a ponta em dry-run; docs da fase 5`.
+- [x] **Step 1: testes** — `test_seed_history_refuses_production`; `test_seed_history_marks_synthetic_and_only_mock`; `test_pipeline_e2e_dry_run`.
+- [x] **Step 2–4:** FAIL → implementar (ajustar `markup` default até o pipeline mock aprovar) → PASS + ruff.
+- [x] **Step 5:** docs; demonstração contra o compose; colar saída aqui.
+- [x] **Step 6:** commit `feat(demo): histórico sintético e prova ponta a ponta em dry-run; docs da fase 5`.
 
 ---
 
 ## Desvios do plano
 
-(preenchido durante a execução)
+- As transações de enqueue usam lock consultivo do Postgres. A prévia mantém os
+  resultados simulados em savepoints da mesma transação e desfaz tudo ao final,
+  de modo que a janela por produto e o limite diário consideram o lote inteiro.
+- O dispatcher verifica o cupom exato e confirma que ele ainda reproduz o preço
+  do snapshot. A janela por produto considera a entrega (ou tentativa incerta).
+  A prévia também omite preços de ofertas com cupom inválido.
+- A agenda carrega a configuração por execução. O registry é criado por lote de
+  despacho, mantendo a lista de mensagens do simulador limitada a esse lote.
+- As chaves de idempotência existentes continuam reservadas após falha terminal.
+  Simulações com ofertas reais devem usar um canal separado antes da ativação real.
+
+### Verificação final
+
+A revisão independente não encontrou bloqueadores para o dry-run. A suíte com
+PostgreSQL passou com 740 testes, sem skips. Ruff, formatação, `git diff --check`
+e `alembic check` ficaram limpos. A implementação foi retomada pelo Codex na
+tarefa 8, com revisão independente e sem push ou merge.
+
+### Achado adiado da revisão independente
+
+O enqueue seleciona até 200 ofertas por score antes de aplicar os filtros por
+canal. Com um volume maior de ofertas elegíveis, as primeiras podem continuar
+ocupando o lote mesmo quando já foram enfileiradas ou estão bloqueadas por
+outra regra. Aumentar o volume exige acompanhar esse cenário e rever a seleção
+dos candidatos.
+
+### Demonstração local contra PostgreSQL e Redis do Compose
+
+```text
+Primeira descoberta: 64 anúncios, 64 snapshots, 16 produtos, 0 aprovados
+Histórico sintético inserido em 21 anúncios (252 snapshots).
+Segunda descoberta: 64 anúncios, 380 snapshots, 16 produtos, 17 aprovados
+Planejadas=14 erros=0 puladas={}
+Fila=14 expiradas=3 erros=0 puladas={}
+Envios=14 falhas=0 retries=0 incertas=0 recuperadas=0 puladas={}
+Fila=0 expiradas=0 erros=0 puladas={}
+Envios=0 falhas=0 retries=0 incertas=0 recuperadas=0 puladas={}
+```
+
+A consulta com `preview --sent 1` confirmou a mensagem persistida com
+`dry_run=True` e o rodapé obrigatório.

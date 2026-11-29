@@ -7,6 +7,41 @@ Monólito modular Python, síncrono (SQLAlchemy 2.0 + psycopg 3, `httpx.Client`)
 síncrono e o volume é baixo. Postgres guarda tudo; Redis é broker do Celery, rate limit,
 circuit breaker e locks.
 
+## Fase 5 — publicação simulada
+
+```mermaid
+flowchart LR
+  DEAL[(Deal aprovado)] --> ENQUEUE[Outbox e link de afiliado]
+  ENQUEUE --> PENDING[(Publicação pendente)]
+  PENDING --> CLAIM[Reserva por canal]
+  CLAIM --> VALIDATE[Revalidação e renderização]
+  VALIDATE --> SEND[DryRunPublisher]
+  SEND --> SENT[(Publicação, mensagem e resultado)]
+  CLAIM --> REAPER[Recupera reserva abandonada]
+  REAPER --> UNKNOWN[(Envio incerto)]
+```
+
+- `app/publishing/outbox.py` seleciona deals recentes na ordem do score, exige canal
+  autorizado e respeita deduplicação, janela por produto e limite diário. A chave única
+  é derivada de canal, anúncio, faixa de preço e cupom e permanece reservada
+  depois de uma falha terminal. As transações de enqueue usam um lock consultivo
+  do Postgres para serializar as decisões de limite entre processos.
+- `app/affiliate/engine.py` gera ou reaproveita um link por deal e canal. A allowlist
+  vem de `config/publishing.yaml`, que também define as regras e os templates.
+- `app/publishing/dispatcher.py` persiste a reserva antes do envio, revalida o snapshot,
+  disponibilidade, cupom, canal e link e guarda a mensagem enviada. Uma falha com certeza
+  de entrega zero pode ser repetida com backoff. Um resultado incerto vira `unknown` e
+  fica fora dos retries automáticos. O reaper aplica essa regra a reservas abandonadas.
+- `app/publishing/killswitch.py` combina a flag de configuração e a flag imediata do Redis.
+  Falha no Redis bloqueia a publicação. O dispatcher consulta a flag novamente antes da entrega.
+- `app/publishing/publishers.py` seleciona `DryRunPublisher` para `DRY_RUN=true` ou
+  canal `dry_run`. Os adaptadores reais ainda recusam a entrega. Deals mock só entram
+  no canal `dry_run`, com guarda no código e no banco. Para ensaio de ofertas
+  reais, use um canal separado do destino que será ativado: uma simulação grava
+  `sent` e consome a chave de idempotência do canal selecionado.
+- A migration `0007` grava o cupom aplicado e as condições no snapshot, além de
+  guardar mensagem, origem simulada da entrega, tentativas e dados de deduplicação na publicação.
+
 ## Fase 4 — curadoria determinística (gates + Deal Score + confiança)
 
 ```mermaid
@@ -119,11 +154,9 @@ com o motivo `superseded` (na mesma transação); se já existe deal de um snaps
 deal avaliado nasce `expired`/`superseded`. Deals `rejected`, `published` e `expired` não são
 tocados. Resultado: no máximo um deal "vivo" por listing, o do último snapshot avaliado.
 
-A fase 5 deve: publicar **só** deal `approved` (que, por construção, não foi superado); travar o
-deal (`FOR UPDATE`) e conferir que continua `approved` ao enfileirar; **revalidar preço,
-disponibilidade e link imediatamente antes do envio** (design §9), porque um `approved` reflete o
-preço no instante da observação. `published`/`expired` são estados da fase 5 que a curadoria
-nunca reabre.
+A fila recebe deals `approved` sob lock. O dispatcher revalida o snapshot e aceita
+`published` em canais adicionais já reservados. A curadoria nunca reabre os estados
+`published` e `expired`.
 
 ## Fase 3 — descoberta, normalização e histórico de preços
 

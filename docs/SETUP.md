@@ -193,3 +193,46 @@ snapshot de cada listing fica "vivo". Para ver `approved` é preciso histórico 
 anteriores cobrindo ≥ 7 dias), queda real de preço sem cara de preço errado (≤ 60% abaixo da
 mediana, não acima da mediana de outras lojas), vendedor identificado e categoria com
 `min_sane_price`; os testes `tests/db/test_curation_service.py` montam esse cenário.
+
+## Publicação simulada (fase 5)
+
+Rode o setup e as migrations até `0007`. Para a demonstração síncrona, mantenha o
+PostgreSQL e o Redis no ar e execute os comandos em um banco local com fixtures mock.
+Use `APP_ENV=local`, `MOCK_CONNECTORS=true`, `DRY_RUN=true` e as flags reais desligadas.
+Execute a demonstração sem worker/beat apontando para o mesmo banco para manter a sequência
+de etapas previsível.
+
+```bash
+uv run python -m app.discovery.run --once
+uv run python -m app.demo.seed_history
+uv run python -m app.discovery.run --once
+uv run python -m app.publishing.channels seed-dry-run
+uv run python -m app.publishing.preview
+uv run python -m app.publishing.run --once
+uv run python -m app.publishing.preview --sent 3
+uv run python -m app.publishing.run --once
+```
+
+O seed sintético só roda em `local` e `test`, seleciona anúncios mock em revisão por falta
+de histórico e marca as linhas com `raw.synthetic=true`. A segunda descoberta avalia
+ofertas contra esse histórico. O canal local é provisionado de forma idempotente e preserva
+pausas e configurações aplicadas depois da primeira execução.
+
+A prévia padrão simula o enfileiramento e desfaz as escritas no PostgreSQL. A geração
+de um link ainda pode consultar o conector (apenas mocks nesta fase). Use `--pending`
+para inspecionar a fila ou `--sent N` para mostrar as últimas mensagens armazenadas.
+O primeiro ciclo de publicação grava as mensagens aprovadas como `sent` e
+`dry_run=true`. O segundo ciclo deve indicar zero novos envios.
+
+Para bloquear publicação imediatamente via Redis:
+
+```bash
+uv run python -m app.publishing.killswitch on --reason manutenção
+uv run python -m app.publishing.killswitch status
+uv run python -m app.publishing.killswitch off
+```
+
+A flag `KILL_SWITCH=true` da configuração continua bloqueando mesmo após o comando
+`off`. O Redis indisponível também bloqueia. O Celery Beat usa
+`PUBLISHING_ENQUEUE_INTERVAL_S`, `PUBLISHING_DISPATCH_INTERVAL_S` e
+`PUBLISHING_REAP_INTERVAL_S` para os ciclos de fila, entrega e recuperação.

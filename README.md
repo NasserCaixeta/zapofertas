@@ -4,14 +4,15 @@ Motor automatizado que descobre, valida, pontua e publica ofertas de tecnologia 
 de afiliado próprio (WhatsApp e Telegram). Monólito modular em Python: FastAPI (health/admin),
 Celery (worker + beat), PostgreSQL e Redis, tudo via Docker Compose.
 
-Estado atual: **fases 0–4** — configuração validada, health check, schema completo com
+Estado atual: **fases 0–5** — configuração validada, health check, schema completo com
 migrations, seeds, contrato de conectores, cliente HTTP resiliente, mocks dos 4 marketplaces e
 o pipeline de descoberta: normalização, persistência de listings/produtos, histórico de preços
 com preço final (cupom, frete, impostos de importação), watchlist, estatísticas de preço,
 retenção e tasks Celery agendadas, e a curadoria determinística (hard gates, Deal Score 0–100,
 confiança, decisões `approved`/`review`/`rejected` com motivos, config em `config/scoring.yaml`).
 Roda inteiro **sem nenhuma credencial**.
-Publicação e conectores reais entram nas próximas fases
+A publicação simulada inclui links de afiliado, fila idempotente, limites por canal e
+mensagens em pt-BR. Os adaptadores de envio e conectores reais entram nas próximas fases
 (ver `docs/superpowers/specs/2026-11-27-zapofertas-design.md`).
 
 ## Como rodar
@@ -28,6 +29,22 @@ curl -s localhost:8000/health     # {"status":"ok","db":true,"redis":true}
 uv run python -m app.discovery.run --once   # descoberta síncrona com os mocks → banco (+ curadoria)
 uv run python -m app.curation.report        # distribuição de decisões e motivos
 ```
+
+## Demonstração de publicação local
+
+Com `APP_ENV=local`, `DRY_RUN=true` e mocks ligados, rode os comandos abaixo após o setup.
+O histórico sintético permite à curadoria aprovar algumas ofertas mock.
+
+```bash
+uv run python -m app.demo.seed_history
+uv run python -m app.discovery.run --once
+uv run python -m app.publishing.channels seed-dry-run
+uv run python -m app.publishing.preview
+uv run python -m app.publishing.run --once
+uv run python -m app.publishing.preview --sent 3
+```
+
+Veja o fluxo, os controles e a agenda em [SETUP](docs/SETUP.md).
 
 ## Testes
 
@@ -51,10 +68,12 @@ app/
   discovery/   serviço de descoberta, watchlist, erros de integração, CLI `--once`
   curation/    config de scoring, gates, Deal Score, confiança, decisão, relatório
   affiliate/   links de afiliado
-  publishing/  canais e outbox de publicações (trigger de guarda mock × real)
+  publishing/  canais, outbox, mensagens, despacho, dry-run e kill switch
+  demo/        histórico sintético para demonstração local
   connectors/  contrato, parsing monetário, registry por feature flag, cliente HTTP, mocks
 config/categories.yaml   categorias do escopo (editável sem deploy)
 config/scoring.yaml      pesos, limiares e listas da curadoria (versionado)
+config/publishing.yaml   dedup, limites, templates e domínios de afiliados
 migrations/              Alembic
 tests/fixtures/marketplaces/  payloads no formato nativo de cada API (schema não verificado)
 ```
