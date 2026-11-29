@@ -288,6 +288,8 @@ def evaluate_snapshot(
     deal.evaluated_at = now
 
     breakdown_components = {
+        "decision": status,
+        "decision_reasons": [reason.value for reason in reasons],
         "score": {k: str(v) for k, v in components.items()},
         "confidence": {k: str(v) for k, v in confidence.components.items()},
         "confidence_source_factor": str(confidence.source_factor),
